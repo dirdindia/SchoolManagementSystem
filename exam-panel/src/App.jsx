@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, Calendar, Award, CheckCircle2, Download } from 'lucide-react';
+import { PanelLayout, ModuleScreenFallback } from './components/PanelLayout';
+import { examMenuGroups, examAlerts } from './menuConfig';
+
+const examSchedules = [
+  { id: 'EX-2026-UT2', title: 'Unit Test-2 (Classes IX - XII)', dates: '14 Dec - 20 Dec 2026', marksLock: 'Open (88% Entered)', status: 'Ongoing' },
+  { id: 'EX-2026-PRE', title: 'CBSE Pre-Board I (Class X & XII)', dates: '05 Jan - 18 Jan 2027', marksLock: 'Datesheet Published', status: 'Scheduled' }
+];
 
 export function App() {
+  const [activeId, setActiveId] = useState('dashboard');
   const [toastMessage, setToastMessage] = useState(null);
 
   const showToast = (msg) => {
@@ -9,62 +16,88 @@ export function App() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const allItems = examMenuGroups.flatMap(g => g.items.map(i => ({ ...i, group: g.title })));
+  const activeItem = allItems.find(i => i.id === activeId) || allItems[0];
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8 font-sans selection:bg-violet-500 selection:text-white">
+    <>
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 animate-bounce">
-          <div className="px-4 py-3 rounded-2xl bg-violet-600 text-white text-xs sm:text-sm font-semibold shadow-2xl border border-violet-400/40 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-            <span>{toastMessage}</span>
-          </div>
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl bg-violet-700 text-white text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-amber-300 animate-ping" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="max-w-7xl mx-auto mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-violet-600 to-purple-400 flex items-center justify-center shadow-lg shadow-violet-600/30">
-            <FileSpreadsheet className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-display font-bold text-white">
-              Examination & Results Cell
-            </h1>
-            <p className="text-xs text-slate-400">Controller of Examinations • CBSE / Cambridge Automated Grading • Port 3009</p>
-          </div>
-        </div>
+      <PanelLayout
+        panelTitle="Exam & Results Cell"
+        port={5179}
+        accentColor="violet"
+        userName="Prof. K. Subramanian"
+        userRole="Controller of Exams"
+        menuGroups={examMenuGroups}
+        activeId={activeId}
+        onSelect={setActiveId}
+        alerts={examAlerts}
+        quickActionLabel="Generate Hall Tickets"
+        onQuickAction={() => showToast('Generated 420 QR Hall Tickets (excluding configured fee-defaulter holds).')}
+        onNotify={showToast}
+      >
+        {(activeId === 'dashboard' || activeId === 'datesheet' || activeId === 'results') && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <span className="text-xs text-slate-500 font-semibold">Active Exam Cycle</span>
+                <div className="text-2xl font-display font-extrabold text-slate-900 mt-1">Unit Test-2</div>
+                <span className="text-[11px] text-emerald-600 font-semibold">88% Marks Submitted</span>
+              </div>
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <span className="text-xs text-slate-500 font-semibold">Hall Tickets Released</span>
+                <div className="text-2xl font-display font-extrabold text-violet-700 mt-1">3,408 / 3,450</div>
+                <span className="text-[11px] text-slate-500">42 Pending Principal Override</span>
+              </div>
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <span className="text-xs text-slate-500 font-semibold">CBSE LOC Registration</span>
+                <div className="text-2xl font-display font-extrabold text-emerald-700 mt-1">100% Verified</div>
+                <span className="text-[11px] text-slate-500">Classes IX, X, XI & XII</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => showToast("Generating automated seating charts & batch hall tickets...")}
-          className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-violet-600/30"
-        >
-          <Calendar className="w-4 h-4" />
-          <span>Generate Hall Tickets</span>
-        </button>
-      </div>
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-base font-display font-extrabold text-slate-900">Examination Windows & Result Moderation</h2>
+              {examSchedules.map(ex => (
+                <div key={ex.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{ex.id} — {ex.title}</p>
+                    <p className="text-xs text-slate-500">{ex.dates} • {ex.marksLock}</p>
+                  </div>
+                  <button
+                    onClick={() => showToast(`Dry-run Result Processing & Moderation check passed for ${ex.id}!`)}
+                    className="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold shrink-0"
+                  >
+                    Dry-Run Result Sheet
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-      <div className="max-w-7xl mx-auto space-y-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10">
-            <span className="text-xs text-slate-400">Upcoming Midterm Exam</span>
-            <div className="text-2xl font-bold font-display text-white mt-1">Starts Dec 05, 2026</div>
-            <span className="text-[11px] text-amber-300">Date Sheet Published</span>
-          </div>
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10">
-            <span className="text-xs text-slate-400">Eligible Candidates</span>
-            <div className="text-3xl font-bold font-display text-emerald-400 mt-1">3,412</div>
-            <span className="text-[11px] text-slate-400">Attendance &gt; 75% Cleared</span>
-          </div>
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10">
-            <span className="text-xs text-slate-400">Report Card Standard</span>
-            <div className="text-2xl font-bold font-display text-violet-300 mt-1">CBSE 10-Point Scale</div>
-            <span className="text-[11px] text-violet-400">QR Code Verified</span>
-          </div>
-        </div>
-      </div>
-    </div>
+        {!['dashboard', 'datesheet', 'results'].includes(activeId) && (
+          <ModuleScreenFallback
+            item={activeItem}
+            panelName="Exam & Results Cell"
+            rules={[
+              'No result can be published unless every subject has marks or an approved code (AB/MED/EX) for all eligible students.',
+              'Published results are locked; changes require Principal approval and auto-notify parents.',
+              'Question Paper Vault views/downloads are encrypted and time-locked.'
+            ]}
+            reports={['Official Datesheet PDF', 'Hall Tickets (QR)', 'Consolidated Gazette', 'NEP Holistic Report Cards']}
+            onAction={showToast}
+          />
+        )}
+      </PanelLayout>
+    </>
   );
 }
 
 export default App;
-

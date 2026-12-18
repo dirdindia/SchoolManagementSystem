@@ -11,12 +11,11 @@ import {
   ArrowUp, 
   Layers
 } from 'lucide-react';
-import { schoolDetails } from '../data/mockData';
 import { useSchool } from '../context/SchoolContext';
 import { SchoolLogo } from './SchoolLogo';
 
 export const Footer = () => {
-  const { setIsPanelPortalOpen, setIsAdmissionModalOpen } = useSchool();
+  const { schoolInfo } = useSchool();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -34,13 +33,17 @@ export const Footer = () => {
           {/* Column 1: School Identity & Accreditations (Span 2) */}
           <div className="lg:col-span-2 flex flex-col gap-4">
             <Link to="/" className="flex items-center gap-3.5 group">
-              <SchoolLogo className="w-14 h-14" />
+              {schoolInfo.logoUrl && schoolInfo.logoUrl.startsWith('data:') ? (
+                <img src={schoolInfo.logoUrl} alt={schoolInfo.name} className="w-14 h-14 rounded-2xl object-contain border border-slate-200 bg-white p-1" />
+              ) : (
+                <SchoolLogo className="w-14 h-14" />
+              )}
               <div>
                 <span className="font-display font-black text-2xl tracking-tight text-slate-900 block group-hover:text-indigo-600 transition-colors">
-                  Gurukul International School
+                  {schoolInfo.name}
                 </span>
                 <span className="text-xs text-indigo-700 font-bold tracking-wider uppercase block mt-0.5">
-                  CBSE Affiliated • Vasant Kunj, New Delhi
+                  {schoolInfo.board} Affiliated • {schoolInfo.city}
                 </span>
                 <div className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-bold text-slate-700 bg-white px-2.5 py-0.5 rounded-full border border-slate-200 shadow-2xs">
                   <span className="text-slate-500 font-normal">Powered by</span>
@@ -56,7 +59,7 @@ export const Footer = () => {
 
             <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 text-xs text-slate-700 flex items-center gap-2 max-w-sm shadow-xs font-medium">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>Affiliated to CBSE, New Delhi (Affiliation No: 2130849) • Estd. 1998</span>
+              <span>Affiliated to {schoolInfo.board} (Affiliation No: {schoolInfo.affiliationNo}) • Estd. {schoolInfo.established}</span>
             </div>
           </div>
 
@@ -72,6 +75,7 @@ export const Footer = () => {
               <li><Link to="/campus-tour" className="hover:text-indigo-600 transition-colors">3D Campus Tour</Link></li>
               <li><Link to="/fees" className="hover:text-indigo-600 transition-colors">Fee Structure</Link></li>
               <li><Link to="/notices" className="hover:text-indigo-600 transition-colors">Notice Board & Events</Link></li>
+              <li><Link to="/careers" className="hover:text-indigo-600 font-bold text-indigo-700 transition-colors">Careers & Staff Openings</Link></li>
             </ul>
           </div>
 
@@ -122,19 +126,19 @@ export const Footer = () => {
             <div className="space-y-3 text-xs text-slate-600 font-medium">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>{schoolDetails.contact.address}</span>
+                <span>{schoolInfo.contact.address}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>Helpline: {schoolDetails.contact.admissionHelpline}</span>
+                <span>Helpline: {schoolInfo.contact.admissionHelpline}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{schoolDetails.contact.email}</span>
+                <span>{schoolInfo.contact.email}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-purple-600 shrink-0" />
-                <span>{schoolDetails.contact.timings}</span>
+                <span>{schoolInfo.contact.timings}</span>
               </div>
             </div>
           </div>
@@ -145,7 +149,7 @@ export const Footer = () => {
         <div className="pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-2">
             <span>
-              © {new Date().getFullYear()} {schoolDetails.name}. All institutional rights reserved.
+              © {new Date().getFullYear()} {schoolInfo.name}. All institutional rights reserved.
             </span>
             <span className="hidden sm:inline text-slate-300">•</span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold text-[11px] shadow-2xs">
@@ -156,7 +160,7 @@ export const Footer = () => {
 
           <div className="flex items-center gap-4">
             <span className="text-slate-600 font-semibold">
-              CBSE Affiliation No: 2130849 • School Code: 25104
+              {schoolInfo.board} Affiliation No: {schoolInfo.affiliationNo} • School Code: {schoolInfo.schoolCode}
             </span>
             <span>•</span>
             <button

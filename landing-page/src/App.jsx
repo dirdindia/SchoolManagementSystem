@@ -6,6 +6,7 @@ import { ScrollToTop } from './components/common/ScrollToTop';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdmissionInquiryModal } from './components/AdmissionInquiryModal';
+import { CareerApplyModal } from './components/CareerApplyModal';
 import { PanelPortalModal } from './components/PanelPortalModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { ApplicationTrackerModal } from './components/ApplicationTrackerModal';
@@ -19,6 +20,7 @@ import { AdmissionsPage } from './pages/AdmissionsPage';
 import { CampusTourPage } from './pages/CampusTourPage';
 import { FeeStructurePage } from './pages/FeeStructurePage';
 import { NoticesPage } from './pages/NoticesPage';
+import { CareersPage } from './pages/CareersPage';
 import { ContactPage } from './pages/ContactPage';
 
 const AppLayout = () => {
@@ -27,7 +29,7 @@ const AppLayout = () => {
   const [isTrackerOpen, setIsTrackerOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 selection:bg-indigo-600 selection:text-white relative overflow-x-hidden flex flex-col justify-between">
+    <div className="min-h-screen bg-slate-50 text-slate-800 selection:bg-indigo-600 selection:text-white relative overflow-x-clip flex flex-col justify-between">
       {/* Smooth Automatic Scroll to Top on Page Switch */}
       <ScrollToTop />
 
@@ -48,7 +50,7 @@ const AppLayout = () => {
       <Navbar />
 
       {/* Main Page Router View */}
-      <main className="flex-1 bg-slate-50">
+      <main className="flex-1 bg-slate-50 relative z-0 isolate">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -57,6 +59,7 @@ const AppLayout = () => {
           <Route path="/campus-tour" element={<CampusTourPage />} />
           <Route path="/fees" element={<FeeStructurePage />} />
           <Route path="/notices" element={<NoticesPage />} />
+          <Route path="/careers" element={<CareersPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
@@ -70,6 +73,7 @@ const AppLayout = () => {
 
       {/* Global Interactive Modals */}
       <AdmissionInquiryModal />
+      <CareerApplyModal />
       <PanelPortalModal />
       <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} />
       <ApplicationTrackerModal isOpen={isTrackerOpen} onClose={() => setIsTrackerOpen(false)} />

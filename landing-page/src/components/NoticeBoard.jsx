@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Bell, 
@@ -11,19 +11,28 @@ import {
   Send,
   Sparkles
 } from 'lucide-react';
-import { liveNotices } from '../data/mockData';
 import { useSchool } from '../context/SchoolContext';
+import { fetchPublicCirculars } from '../services/circularsApi';
 
 export const NoticeBoard = () => {
   const [selectedFilter, setSelectedFilter] = useState('All');
   const [subscriberEmail, setSubscriberEmail] = useState('');
+  const [notices, setNotices] = useState([]);
+  const [loading, setLoading] = useState(true);
   const { showNotification } = useSchool();
 
-  const categories = ['All', 'Admissions', 'Academic', 'Events', 'Sports'];
+  useEffect(() => {
+    fetchPublicCirculars()
+      .then((rows) => setNotices(rows || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const categories = ['All', 'Admissions', 'Academic', 'Events', 'Sports', 'General', 'Holiday'];
 
   const filteredNotices = selectedFilter === 'All'
-    ? liveNotices
-    : liveNotices.filter(n => n.category.toLowerCase() === selectedFilter.toLowerCase());
+    ? notices
+    : notices.filter(n => (n.category || '').toLowerCase() === selectedFilter.toLowerCase());
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -102,11 +111,20 @@ export const NoticeBoard = () => {
         </div>
 
         {/* Notices Cards Grid */}
+        {loading ? (
+          <div className="py-12 text-center text-sm font-medium text-slate-500">
+            Loading official school circulars...
+          </div>
+        ) : filteredNotices.length === 0 ? (
+          <div className="py-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-300 text-sm text-slate-500 mb-12">
+            No published circulars in "{selectedFilter}" category yet.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
           <AnimatePresence>
             {filteredNotices.map((notice) => (
               <motion.div
-                key={notice.id}
+                key={notice._id || notice.circularNo}
                 layout
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -129,7 +147,7 @@ export const NoticeBoard = () => {
                     </div>
                     <span className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      {notice.date}
+                      {notice.noticeDate}
                     </span>
                   </div>
 
@@ -144,19 +162,20 @@ export const NoticeBoard = () => {
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                   <button
-                    onClick={() => showNotification(`Downloading official circular #${notice.id} PDF...`)}
-                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors flex items-center gap-1.5"
+                    onClick={() => showNotification(`Circular ${notice.circularNo} verified & ready to print.`)}
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Download Circular (PDF)</span>
+                    <span>Ref: {notice.circularNo}</span>
                   </button>
 
-                  <span className="text-[11px] text-slate-400 font-medium">Official Seal Verified</span>
+                  <span className="text-[11px] text-slate-400 font-medium">{notice.audience || 'All'}</span>
                 </div>
               </motion.div>
             ))}
           </AnimatePresence>
         </div>
+        )}
 
         {/* WhatsApp / Email Alerts Subscription Bar */}
         <div className="p-6 sm:p-8 rounded-3xl bg-slate-50 border border-slate-200/90 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">

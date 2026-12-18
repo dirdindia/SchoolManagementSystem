@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -22,11 +22,19 @@ import { HallOfFame } from '../components/HallOfFame';
 import { CampusLifeExplorer } from '../components/CampusLifeExplorer';
 import { FeeEstimatorWidget } from '../components/FeeEstimatorWidget';
 import { TestimonialsSection } from '../components/TestimonialsSection';
-import { academicPrograms, liveNotices } from '../data/mockData';
+import { academicPrograms } from '../data/mockData';
 import { useSchool } from '../context/SchoolContext';
+import { fetchPublicCirculars } from '../services/circularsApi';
 
 export const HomePage = () => {
   const { setIsAdmissionModalOpen } = useSchool();
+  const [latestNotices, setLatestNotices] = useState([]);
+
+  useEffect(() => {
+    fetchPublicCirculars()
+      .then((rows) => setLatestNotices((rows || []).slice(0, 2)))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="relative overflow-hidden bg-slate-50">
@@ -126,18 +134,24 @@ export const HomePage = () => {
               </div>
 
               <div className="space-y-4">
-                {liveNotices.slice(0, 2).map((notice) => (
-                  <div key={notice.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                    <div className="flex items-center justify-between text-[11px] mb-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
-                        {notice.category}
-                      </span>
-                      <span className="text-slate-500 font-medium">{notice.date}</span>
-                    </div>
-                    <h4 className="text-sm font-extrabold text-slate-900 mb-1">{notice.title}</h4>
-                    <p className="text-xs text-slate-600 font-normal">{notice.description}</p>
+                {latestNotices.length === 0 ? (
+                  <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500 text-center">
+                    No official circulars published yet.
                   </div>
-                ))}
+                ) : (
+                  latestNotices.map((notice) => (
+                    <div key={notice._id || notice.circularNo} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                      <div className="flex items-center justify-between text-[11px] mb-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
+                          {notice.category}
+                        </span>
+                        <span className="text-slate-500 font-medium">{notice.noticeDate}</span>
+                      </div>
+                      <h4 className="text-sm font-extrabold text-slate-900 mb-1">{notice.title}</h4>
+                      <p className="text-xs text-slate-600 font-normal">{notice.description}</p>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -206,6 +220,13 @@ export const HomePage = () => {
               className="px-8 py-4 rounded-2xl bg-white border border-slate-300 text-slate-800 hover:text-slate-900 text-sm font-bold hover:bg-slate-50 transition-colors shadow-2xs"
             >
               <span>View Admission Process & Criteria</span>
+            </Link>
+            <Link
+              to="/careers"
+              className="px-8 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors shadow-md flex items-center gap-2"
+            >
+              <span>Careers: Apply for School Roles</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

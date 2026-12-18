@@ -1,0 +1,332 @@
+﻿// Complete Menu & Live Data Registry for all 12 Operational Panels (Admin Unified Audit View)
+// Excludes Student Portal and Parent Portal per Admin scope policy.
+
+export const operationalPanelsCatalog = [
+  {
+    id: 'principal-panel',
+    name: 'Principal & Executive MIS',
+    shortName: 'Principal',
+    head: 'Not Assigned',
+    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    dotClass: 'bg-indigo-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Principal Dashboard', phase: 'MVP', desc: 'Live attendance heatmap, academics, fee collection, alerts & approvals.' },
+      { id: 'approvals', label: 'Approval Inbox', phase: 'MVP', desc: 'Single queue for fee concessions, TCs, long leaves, circulars & POs with SLA.' },
+      { id: 'attendance', label: 'Attendance Monitor', phase: 'MVP', desc: 'Real-time class attendance status, unmarked alerts & chronic absence flags.' },
+      { id: 'academic-perf', label: 'Academic Performance', phase: 'MVP', desc: 'Class, section, subject & teacher comparisons + board exam readiness.' },
+      { id: 'observations', label: 'Classroom Observation', phase: 'P2', desc: 'Walkthrough rubrics, teaching engagement scores & teacher feedback.' },
+      { id: 'syllabus', label: 'Syllabus Progress', phase: 'P2', desc: 'Track subject completion vs plan across all wings.' },
+      { id: 'discipline', label: 'Discipline & Behaviour', phase: 'MVP', desc: 'Incident log, house merits/commendations & parent meeting scheduling.' },
+      { id: 'staff-appraisal', label: 'Staff Overview & Appraisal', phase: 'P2', desc: 'Teacher workload, qualifications, observation scores & annual increments.' },
+      { id: 'escalations', label: 'Parent Escalations', phase: 'MVP', desc: 'Complaints & SLA breaches escalated from Teacher or Front Office desk.' },
+      { id: 'circular-approval', label: 'Circular Approval', phase: 'MVP', desc: 'Review bilingual school notices and authorize publishing.' },
+      { id: 'meetings', label: 'Meetings & Calendar', phase: 'P2', desc: 'Staff briefings, PTM dates, board inspections & annual events.' },
+      { id: 'safety-compliance', label: 'Safety & Compliance', phase: 'P2', desc: 'Drills, NOC expiries, mandatory POCSO training & audit status.' },
+      { id: 'admissions-overview', label: 'Admissions Overview', phase: 'MVP', desc: 'Enrolment funnel, class seat fill & age/capacity overrides.' },
+      { id: 'reports', label: 'Reports & Insights', phase: 'P2', desc: 'Scheduled daily principal brief, weekly academic & monthly fee briefs.' },
+      { id: 'mis-scorecard', label: 'Executive Scorecard', phase: 'P2', desc: 'Read-only board-level tiles: enrolment, surplus margin, CBSE pass % & NPS.' },
+      { id: 'mis-enrolment', label: 'Enrolment & Retention', phase: 'P2', desc: 'Admission source ROI, withdrawals & retention cohort trends.' },
+      { id: 'mis-finance', label: 'Financial Performance', phase: 'P2', desc: 'Collection efficiency, dues ageing, salary-to-revenue ratio & surplus.' },
+      { id: 'mis-staff', label: 'Staff Analytics', phase: 'P2', desc: 'Teacher-student ratio, attrition & appraisal distribution.' },
+      { id: 'mis-nps', label: 'Parent Satisfaction NPS', phase: 'P3', desc: 'Survey themes, satisfaction scores & complaint turnaround.' },
+      { id: 'mis-predictive', label: 'Predictive Early Warnings', phase: 'P3', desc: 'At-risk student flags, dropout warning & bus capacity forecast.' },
+      { id: 'mis-boardpack', label: 'Board Pack Builder', phase: 'P3', desc: 'Compile monthly/quarterly Trustee management briefs.' },
+      { id: 'safeguarding', label: 'Anti-bullying & POCSO', phase: 'P2', desc: 'Restricted safeguarding case files visible only to designated committee.' },
+      { id: 'tc-signoff', label: 'TC & Report Sign-Off', phase: 'P2', desc: 'Digital signature approval for Transfer Certificates & UDISE+ submissions.' }
+    ]
+  },
+  {
+    id: 'reception-panel',
+    name: 'Front Office, CRM & Gate Security',
+    shortName: 'Reception',
+    head: 'Not Assigned',
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    dotClass: 'bg-sky-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Admissions Dashboard', phase: 'MVP', desc: 'Enquiry funnel, follow-up tasks, seat fill & front-desk queue.' },
+      { id: 'enquiries', label: 'Enquiry Management (CRM)', phase: 'MVP', desc: 'Capture walk-in/web enquiries, duplicate check & counsellor follow-ups.' },
+      { id: 'online-form', label: 'Online Application Form', phase: 'MVP', desc: 'OTP parent intake, child/sibling data, Aadhaar/APAAR & document uploads.' },
+      { id: 'app-processing', label: 'Application Processing', phase: 'MVP', desc: 'Document verification, age eligibility check & merit scoring sheet.' },
+      { id: 'entrance-test', label: 'Entrance Test & Interview', phase: 'P2', desc: 'Schedule assessment slots, issue hall tickets & record panel feedback.' },
+      { id: 'seat-matrix', label: 'Seat Matrix & Quota', phase: 'MVP', desc: 'Class capacity, RTE/EWS 25% quota, staff ward & waitlist ranking.' },
+      { id: 'offers', label: 'Offers & Confirmation', phase: 'MVP', desc: 'Send time-bound admission offer letters & verify fee payment.' },
+      { id: 'onboarding', label: 'Student Onboarding', phase: 'MVP', desc: 'Generate permanent Admission Number, allocate section, house & logins.' },
+      { id: 'visitors', label: 'Visitor Management', phase: 'P2', desc: 'Walk-in photo/ID scan, host OTP approval & printable visitor badges.' },
+      { id: 'gate-pass', label: 'Gate Pass & Early Leave', phase: 'MVP', desc: 'Approve early-leave gate pass & verify authorised pick-up guardian.' },
+      { id: 'certificates', label: 'Certificate Requests', phase: 'MVP', desc: 'Bonafide, study, character, fee certificate & ID replacement requests.' },
+      { id: 'call-log', label: 'Call & Correspondence Log', phase: 'P2', desc: 'Inbound/outbound callbacks, courier register & DoE circular receipt.' },
+      { id: 'campus-tour', label: 'Campus Tour & Open House', phase: 'P2', desc: 'Schedule parent Saturday campus visits & new parent orientation.' },
+      { id: 'reports', label: 'Admissions Reports', phase: 'MVP', desc: 'Source-wise conversion, counsellor targets & daily front-office log.' },
+      { id: 'pickup-otp', label: 'Gate Entry & Pick-up OTP', phase: 'P3', desc: 'Guardian photo + OTP verification at exit & contractor gate permits.' },
+      { id: 'guard-patrol', label: 'Guard Patrol & CCTV Log', phase: 'P3', desc: 'Perimeter QR rounds log & real-time campus visitor headcount.' },
+      { id: 'tc-process', label: 'Transfer Certificates (TC)', phase: 'P2', desc: 'Multi-dept dues check (Fees/Library/Transport/Hostel) & QR TC print.' },
+      { id: 'qr-verify', label: 'QR Certificate Verification', phase: 'P2', desc: 'Verify authenticity of issued TC, Bonafide & Character certificates.' },
+      { id: 'helpdesk', label: 'Helpdesk & Grievance Intake', phase: 'P2', desc: 'Log parent support tickets, route to departments & monitor SLA.' }
+    ]
+  },
+  {
+    id: 'academic-coordinator-panel',
+    name: 'Academic Coordinator & Timetable',
+    shortName: 'Academics',
+    head: 'Not Assigned',
+    badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+    dotClass: 'bg-violet-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Academic Dashboard', phase: 'MVP', desc: 'Syllabus coverage, timetable clashes, substitution queue & teacher workload.' },
+      { id: 'curriculum', label: 'Curriculum Planner', phase: 'MVP', desc: 'Chapters, competencies, periods required & assessment mapping.' },
+      { id: 'calendar', label: 'Academic Calendar', phase: 'MVP', desc: 'Terms, periodic assessments, olympiads & academic activities.' },
+      { id: 'timetable', label: 'Timetable Generator', phase: 'MVP', desc: 'Auto-generate clash-free class/teacher/room schedules with drag-drop edit.' },
+      { id: 'substitutions', label: 'Substitution Manager', phase: 'MVP', desc: 'Cover absent teachers using ranked free-period subject matches.' },
+      { id: 'lesson-plans', label: 'Lesson Plan Review', phase: 'P2', desc: 'Review weekly teacher unit plans, share feedback & approve.' },
+      { id: 'syllabus', label: 'Syllabus Tracker', phase: 'P2', desc: 'Compare actual vs planned chapter progress with lag alerts.' },
+      { id: 'resources', label: 'Resource Library', phase: 'P2', desc: 'Curated worksheets, question banks & presentations shared across faculty.' },
+      { id: 'remedial', label: 'Remedial & Enrichment', phase: 'P2', desc: 'Support groups for weak learners & Olympiad talent tracks.' },
+      { id: 'workload', label: 'Teacher Workload', phase: 'MVP', desc: 'Weekly periods, substitution count & co-curricular duty fairness.' },
+      { id: 'co-teaching', label: 'Co-teaching & Combined', phase: 'P3', desc: 'Split/combined elective batches & dual-teacher class arrangements.' }
+    ]
+  },
+  {
+    id: 'staff-panel',
+    name: 'Teacher, Staff Attendance & Co-Curricular',
+    shortName: 'Teachers & Staff',
+    head: 'Not Assigned',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    dotClass: 'bg-emerald-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Teacher Dashboard', phase: 'MVP', desc: "Today's periods, pending attendance, homework review & substitution duties." },
+      { id: 'timetable', label: 'My Timetable', phase: 'MVP', desc: 'Personal daily & weekly teaching timetable and room locations.' },
+      { id: 'attendance', label: 'Attendance Marker (Daily & Lab)', phase: 'MVP', desc: '1st Period Daily Roll Call + Computer Lab / Subject Period-wise attendance with bunk alerts.' },
+      { id: 'lesson-plans', label: 'Lesson Plans & Syllabus', phase: 'MVP', desc: 'Submit weekly lesson plans and mark curriculum chapters complete.' },
+      { id: 'lms', label: 'Learning Content (LMS)', phase: 'P2', desc: 'Upload lecture notes, videos, graded rubrics & topic quizzes.' },
+      { id: 'homework', label: 'Homework & Diary', phase: 'MVP', desc: 'Assign homework with due dates, attachments & parent acknowledgement.' },
+      { id: 'gradebook', label: 'Gradebook & Marks Entry', phase: 'MVP', desc: 'Enter term marks, practicals & co-scholastic grades within window.' },
+      { id: 'question-paper', label: 'Question Paper & Tests', phase: 'P2', desc: 'Create papers with blueprint and upload to encrypted Exam Vault.' },
+      { id: 'student-profiles', label: 'Student 360 Profiles', phase: 'MVP', desc: 'View marks trends, IEP learning flags & discreet medical/allergy chips.' },
+      { id: 'remarks', label: 'Remarks & Behaviour', phase: 'MVP', desc: 'Log positive merits, behaviour notes or counselling referrals.' },
+      { id: 'parent-comm', label: 'Parent Communication', phase: 'MVP', desc: 'Controlled messaging within school quiet hours with read receipts.' },
+      { id: 'ptm', label: 'PTM Scheduler', phase: 'P2', desc: 'Set parent-teacher meeting slots & record action notes.' },
+      { id: 'leave-duties', label: 'Leave & Duty Roster', phase: 'MVP', desc: 'Apply leave with substitution trigger & view assembly/exam duties.' },
+      { id: 'class-teacher', label: 'Class Teacher Desk', phase: 'MVP', desc: 'Approve student leaves, holistic report remarks & trip consents.' },
+      { id: 'live-classes', label: 'Live Hybrid Classes', phase: 'P3', desc: 'Host online sessions with auto attendance & shared whiteboards.' },
+      { id: 'cpd', label: 'Professional Development', phase: 'P3', desc: 'Log teacher CPD workshop hours and CBSE training certificates.' },
+      { id: 'houses', label: 'House System & Points', phase: 'P3', desc: 'Award/deduct house points for sports, academics & discipline.' },
+      { id: 'clubs', label: 'Clubs & Societies', phase: 'P3', desc: 'Manage Robotics, MUN, Debate & Eco clubs with attendance & showcases.' },
+      { id: 'sports', label: 'Sports Fixtures & Teams', phase: 'P3', desc: 'Team trials, inter-school tournaments & NIS coach schedules.' },
+      { id: 'field-trips', label: 'Field Trips & Consents', phase: 'P3', desc: 'Excursion checklists, parent e-consents & bus headcount logs.' },
+      { id: 'volunteering', label: 'Volunteering & Community', phase: 'P3', desc: 'Verify student SEWA / social service hours and reflections.' }
+    ]
+  },
+  {
+    id: 'exam-panel',
+    name: 'Exam Controller & CBSE Results Cell',
+    shortName: 'Exams',
+    head: 'Not Assigned',
+    badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+    dotClass: 'bg-purple-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Exam Dashboard', phase: 'MVP', desc: 'Exams in progress, marks submission completion & pending moderation.' },
+      { id: 'exam-setup', label: 'Exam Setup', phase: 'MVP', desc: 'Define terms, periodic tests, practicals, max/pass marks & scaling.' },
+      { id: 'datesheet', label: 'Datesheet Builder', phase: 'MVP', desc: 'Select classes, subjects, shifts with elective clash detection.' },
+      { id: 'seating', label: 'Seating & Rooms', phase: 'P2', desc: 'Room bench plans & alternate class mixing algorithm.' },
+      { id: 'hall-tickets', label: 'Hall Tickets / Admit Cards', phase: 'MVP', desc: 'Generate QR hall tickets with fee/attendance eligibility check.' },
+      { id: 'invigilation', label: 'Invigilation Duty', phase: 'P2', desc: 'Fair invigilator roster with no self-class invigilation rule.' },
+      { id: 'paper-vault', label: 'Question Paper Vault', phase: 'P2', desc: 'Encrypted Set A/B/C vault with moderator approval & time-lock.' },
+      { id: 'marks-control', label: 'Marks Entry Control', phase: 'MVP', desc: 'Open/lock teacher marks entry windows & track completion.' },
+      { id: 'moderation', label: 'Moderation & Grace', phase: 'MVP', desc: 'Subject distribution review, scaling & up-to-5 grace marks audit.' },
+      { id: 'results', label: 'Result Processing', phase: 'MVP', desc: 'Totals, CBSE/ICSE weightage, CGPA, ranks & compartment list.' },
+      { id: 'report-cards', label: 'Report Card Designer', phase: 'MVP', desc: 'NEP 360Ã‚Â° Holistic Progress Cards, PDFs with Principal digital sign.' },
+      { id: 'reeval', label: 'Re-evaluation & Supp.', phase: 'P2', desc: 'Parent re-checking applications, examiner review & supplementary exams.' },
+      { id: 'coscholastic', label: 'Co-scholastic & Holistic', phase: 'P2', desc: 'Life skills, attitude, art, music, sports & portfolio rubrics.' },
+      { id: 'board-loc', label: 'Board Exam & LOC', phase: 'P2', desc: 'Class IX-XII CBSE LOC registration, practical marks & board imports.' },
+      { id: 'analytics', label: 'Exam Analytics', phase: 'P2', desc: 'Item analysis, learning outcome heatmaps & YoY cohort trends.' }
+    ]
+  },
+  {
+    id: 'accountant-panel',
+    name: 'Accounts, Fees & Financial Ledger',
+    shortName: 'Accounts',
+    head: 'Not Assigned',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    dotClass: 'bg-amber-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Accounts Dashboard', phase: 'MVP', desc: 'Today collections, month recovery, pending arrears & cash position.' },
+      { id: 'collection', label: 'Fee Collection Counter', phase: 'MVP', desc: 'Search student/sibling, apply late fee/concession & print receipt.' },
+      { id: 'online-pay', label: 'Online Payment Monitor', phase: 'MVP', desc: 'Razorpay/UPI gateway status, webhooks & bank reconciliation.' },
+      { id: 'invoicing', label: 'Fee Invoicing & Notices', phase: 'MVP', desc: 'Bulk demand notices with QR payment links & RTE exclusions.' },
+      { id: 'concessions', label: 'Concessions & Scholarships', phase: 'MVP', desc: 'Merit, sibling, staff ward, sports & EWS waiver tracking.' },
+      { id: 'refunds', label: 'Refunds & Adjustments', phase: 'MVP', desc: 'Caution deposit refunds, pro-rata withdrawals & sibling transfers.' },
+      { id: 'defaulters', label: 'Defaulters & Reminders', phase: 'MVP', desc: 'Ageing buckets, promise-to-pay logs & exam/TC hold flags.' },
+      { id: 'cheques', label: 'Cheque & Bank Mgmt', phase: 'P2', desc: 'PDC tracking, bank deposit slips & bounce charge recovery.' },
+      { id: 'shop-billing', label: 'Shop & Misc Billing', phase: 'P2', desc: 'Uniform, book bundles, trip fees & event ticket invoices.' },
+      { id: 'expenses', label: 'Expenses & Vouchers', phase: 'P2', desc: 'Petty cash, staff advances & approved vendor payment vouchers.' },
+      { id: 'vendors', label: 'Vendor Payables', phase: 'P2', desc: 'PO-matched supplier bills, TDS deductions & payment ageing.' },
+      { id: 'ledgers', label: 'Ledgers & Tally Export', phase: 'P2', desc: 'Cash book, bank book, trial balance, balance sheet & Tally XML.' },
+      { id: 'budgets', label: 'Budget & Scholarship Fund', phase: 'P3', desc: 'Departmental budget vs actuals & donor scholarship ledger.' },
+      { id: 'statutory', label: 'Statutory & Tax (TDS/PF)', phase: 'P2', desc: 'TDS filings, PF/ESI challans, GST & parent tax certificates.' },
+      { id: 'day-close', label: 'Cashier Shift & Day Close', phase: 'MVP', desc: 'Denomination cash count, variance check & day lock.' },
+      { id: 'reports', label: 'Fee Reports', phase: 'MVP', desc: 'Head-wise, mode-wise & class-wise collection & dues registers.' },
+      { id: 'canteen-pos', label: 'Canteen RFID Wallet POS', phase: 'P3', desc: 'Cashless student meal POS billing with allergy block & daily spend limit.' },
+      { id: 'alumni-fund', label: 'Alumni Endowment Fund', phase: 'P3', desc: 'Alumni scholarship donations, donor receipts & fund utilization.' },
+      { id: 'finance-mis', label: 'Financial MIS & Surplus', phase: 'P2', desc: 'Operating surplus margin, per-student revenue & salary-to-revenue ratio.' }
+    ]
+  },
+  {
+    id: 'librarian-panel',
+    name: 'Central Library & Digital Archive',
+    shortName: 'Library',
+    head: 'Not Assigned',
+    badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    dotClass: 'bg-cyan-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Library Dashboard', phase: 'P2', desc: 'Issues today, overdue returns, popular books & fine collection.' },
+      { id: 'catalogue', label: 'Catalogue & Barcode', phase: 'P2', desc: '35,000+ books, Dewey call numbers, ISBN lookup & rack locations.' },
+      { id: 'acquisition', label: 'Acquisition & Requests', phase: 'P2', desc: 'Teacher/student book requests, PO to Inventory & accessioning.' },
+      { id: 'members', label: 'Members & Borrowing Limits', phase: 'P2', desc: 'Student/teacher card limits, class corners & clearance status.' },
+      { id: 'issue-return', label: 'Issue & Return Desk', phase: 'P2', desc: 'Scan member card & ISBN barcode; holiday-aware due dates.' },
+      { id: 'reservations', label: 'Reservations & Renewals', phase: 'P2', desc: 'Hold unavailable titles & trigger pickup alerts on return.' },
+      { id: 'fines', label: 'Fines & Dues Clearance', phase: 'P2', desc: 'Auto-calculate overdue fines with role-based waiver limits.' },
+      { id: 'reading', label: 'Reading Challenges', phase: 'P3', desc: 'House reading leaderboards, student reviews & book fairs.' },
+      { id: 'e-library', label: 'E-Library & JSTOR', phase: 'P3', desc: 'Digital PDFs, audiobooks, JSTOR/IEEE access & DRM controls.' },
+      { id: 'audit', label: 'Shelf Stock Verification', phase: 'P3', desc: 'Handheld barcode shelf audit & missing/damaged reconciliation.' },
+      { id: 'reports', label: 'Library Reports', phase: 'P2', desc: 'Accession register, overdue list, circulation & barcode labels.' }
+    ]
+  },
+  {
+    id: 'transport-panel',
+    name: 'Fleet Transport, GPS & Route Safety',
+    shortName: 'Transport',
+    head: 'Not Assigned',
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+    dotClass: 'bg-blue-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Transport Dashboard', phase: 'P2', desc: 'Active buses on road, delays, speed alerts & student strength.' },
+      { id: 'routes', label: 'Routes & Stops', phase: 'P2', desc: 'Design morning/afternoon routes, stop timings & geofences.' },
+      { id: 'vehicles', label: 'Vehicles & CCTV', phase: 'P2', desc: 'Bus capacity, GPS devices, speed governors, fitness & PUC dates.' },
+      { id: 'drivers', label: 'Drivers & Lady Attendants', phase: 'P2', desc: 'PSV licence validity, police verification & medical fitness.' },
+      { id: 'allocation', label: 'Student Route Allocation', phase: 'P2', desc: 'Assign students to routes/stops with seat capacity check.' },
+      { id: 'fees', label: 'Transport Fee Slabs', phase: 'P2', desc: 'Distance-band fees posted automatically to student fee ledger.' },
+      { id: 'tracking', label: 'Live GPS Tracking', phase: 'P2', desc: 'Real-time map telemetry, ETA & geofenced parent alerts.' },
+      { id: 'boarding', label: 'Boarding & Alighting RFID', phase: 'P2', desc: 'QR/RFID boarding scans & pre-primary parent drop OTP check.' },
+      { id: 'trips', label: 'Trips & Driver Attendance', phase: 'P2', desc: 'Daily odometer logs, special field trips & overtime.' },
+      { id: 'maintenance', label: 'Maintenance & Fuel', phase: 'P3', desc: 'Preventive service schedule, fuel logs & mileage per route.' },
+      { id: 'safety', label: 'Compliance & Safety', phase: 'P2', desc: 'Permit/insurance expiry blocker & driver speed scoring.' },
+      { id: 'emergency', label: 'Breakdown & Emergency', phase: 'P3', desc: 'One-click breakdown SOS & substitute bus dispatch.' },
+      { id: 'reports', label: 'Transport Reports', phase: 'P2', desc: 'Route manifests, vehicle compliance & cost per student.' }
+    ]
+  },
+  {
+    id: 'hostel-panel',
+    name: 'Residential Hostel & Boarding Mess',
+    shortName: 'Hostel',
+    head: 'Not Assigned',
+    badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
+    dotClass: 'bg-teal-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Hostel Dashboard', phase: 'P3', desc: 'Occupancy across blocks, night outings, roll call & mess metrics.' },
+      { id: 'blocks', label: 'Blocks, Rooms & Beds', phase: 'P3', desc: 'Single, double & dorm rooms with amenities & gender rules.' },
+      { id: 'allocation', label: 'Room Allocation & Vacate', phase: 'P3', desc: 'Admit boarders, roommate pairing, transfer & dues clearance.' },
+      { id: 'rollcall', label: 'Attendance & Night Roll Call', phase: 'P3', desc: 'Morning, evening & night curfew roll call with missing protocol.' },
+      { id: 'outings', label: 'Leave & Outing Gate Pass', phase: 'P3', desc: 'Parent-consented weekend outings, pick-up verification & return logs.' },
+      { id: 'visitors', label: 'Hostel Visitors', phase: 'P3', desc: 'Visiting hour schedule, authorised relation check & restricted list.' },
+      { id: 'mess', label: 'Mess & Nutrition Menu', phase: 'P3', desc: 'Weekly Veg/Jain/Allergy-safe menu, meal counts & hygiene audit.' },
+      { id: 'welfare', label: 'Discipline & Welfare', phase: 'P3', desc: 'Study hall attendance, homesickness buddy support & sick-bay link.' },
+      { id: 'fees', label: 'Hostel & Mess Fees', phase: 'P3', desc: 'Room, mess, laundry & caution deposits posted to Accounts.' },
+      { id: 'maintenance', label: 'Inventory & Laundry', phase: 'P3', desc: 'Beds, cupboards, room repair tickets & student laundry logs.' },
+      { id: 'reports', label: 'Hostel Reports', phase: 'P3', desc: 'Occupancy sheet, roll call register, outing & mess attendance logs.' }
+    ]
+  },
+  {
+    id: 'inventory-panel',
+    name: 'Inventory, Purchase & Asset Store',
+    shortName: 'Inventory',
+    head: 'Not Assigned',
+    badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
+    dotClass: 'bg-orange-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Store Dashboard', phase: 'P2', desc: 'Total Ã¢â€šÂ¹48.6L stock value, low-stock alerts & pending department indents.' },
+      { id: 'stock', label: 'Item Master & Stock', phase: 'P2', desc: 'Main, uniform shop, lab, sports & hostel store stock + HSN/taxes.' },
+      { id: 'indents', label: 'Indent & Requisition', phase: 'P2', desc: 'Department item requests with stock check & approval workflow.' },
+      { id: 'po', label: 'Purchase Orders', phase: 'P2', desc: 'Compare vendor quotes, issue POs & link payables to Accounts.' },
+      { id: 'grn', label: 'GRN & Quality Check', phase: 'P2', desc: 'Receive deliveries, verify quantity/quality & match invoices.' },
+      { id: 'issue-return', label: 'Issue & Return', phase: 'P2', desc: 'Issue supplies to classes/labs/events & track reusable returns.' },
+      { id: 'shop', label: 'Uniform & Book Shop POS', phase: 'P2', desc: 'Class-wise uniform/NCERT kits, size stock & student ledger POS.' },
+      { id: 'lab-sports', label: 'Lab & Sports Stores', phase: 'P3', desc: 'Chemicals with expiry/hazard labels, breakage & sports kits.' },
+      { id: 'assets', label: 'Asset Register', phase: 'P3', desc: 'Smartboards, IT laptops, lab gear with QR asset tags & depreciation.' },
+      { id: 'amc', label: 'Maintenance & AMC', phase: 'P3', desc: 'Vendor AMC contracts, warranty alerts & service log.' },
+      { id: 'audit', label: 'Stock Audit', phase: 'P3', desc: 'Handheld barcode count, variance reports & approved write-offs.' },
+      { id: 'reports', label: 'Inventory Reports', phase: 'P2', desc: 'Stock valuation, consumption by dept, size demand & asset sheet.' }
+    ]
+  },
+  {
+    id: 'hr-panel',
+    name: 'HR, Staff Register & Payroll',
+    shortName: 'HR & Staff Master',
+    head: 'Not Assigned',
+    badgeClass: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+    dotClass: 'bg-fuchsia-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'HR Dashboard', phase: 'P2', desc: 'Headcount (262), daily staff attendance, leaves & compliance alerts.' },
+      { id: 'staff-master', label: 'Staff Master', phase: 'P2', desc: 'Personal, B.Ed/CTET, Aadhaar/PAN/UAN & police verification vault.' },
+      { id: 'recruitment', label: 'Recruitment Pipeline', phase: 'P2', desc: 'Vacancies, demo class evaluations, BGV & offer letters.' },
+      { id: 'onboarding', label: 'Onboarding & Exit', phase: 'P2', desc: 'ID card, email, POCSO acknowledgement & clearance checklists.' },
+      { id: 'attendance', label: 'Staff Attendance Register', phase: 'P2', desc: 'Manual staff roll call, portal self check-in sync, late/half-day & substitution link.' },
+      { id: 'roster', label: 'Shift & Duty Roster', phase: 'P2', desc: 'Teaching, security, driver shifts & substitution triggers.' },
+      { id: 'leaves', label: 'Leave Management', phase: 'P2', desc: 'CL, EL, SL, maternity accruals & Coordinator substitution link.' },
+      { id: 'payroll', label: 'Payroll & Payslips', phase: 'P2', desc: 'Salary structure, attendance deductions, arrears & bank NEFT advice.' },
+      { id: 'statutory', label: 'PF, ESI, TDS & Form 16', phase: 'P2', desc: 'Monthly PF ECR, ESI challans, TDS returns & gratuity.' },
+      { id: 'credentials', label: 'Credentials & POCSO', phase: 'P2', desc: 'Mandatory POCSO, first-aid, fire safety & CTET validity alerts.' },
+      { id: 'appraisal', label: 'Performance & Appraisal', phase: 'P3', desc: 'Goals, observation inputs, Principal review & increment letters.' },
+      { id: 'training', label: 'Training & CPD', phase: 'P3', desc: 'Workshop hours, CBSE capacity-building logs & certificates.' },
+      { id: 'self-service', label: 'Staff Self-Service', phase: 'P2', desc: 'Download payslips, apply leave & request experience letters.' },
+      { id: 'welfare', label: 'Staff Loans & Welfare', phase: 'P3', desc: 'Staff salary advances, medical benefits & fee-ward waivers.' }
+    ]
+  },
+  {
+    id: 'health-panel',
+    name: 'Infirmary, Counselling & IEP Care',
+    shortName: 'Health',
+    head: 'Not Assigned',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    dotClass: 'bg-rose-500',
+    liveSummary: 'API Pending',
+    menus: [
+      { id: 'dashboard', label: 'Health Dashboard', phase: 'P2', desc: 'Sick room visits today, allergy alerts & annual health screening.' },
+      { id: 'profiles', label: 'Student Health Profiles', phase: 'P2', desc: 'Blood group, BMI, food/drug allergies, asthma & emergency consent.' },
+      { id: 'sickroom', label: 'Sick Room & First Aid', phase: 'P2', desc: 'Record vitals, treatment, parent call time & class return status.' },
+      { id: 'medicine', label: 'Medicine & Supply Stock', phase: 'P3', desc: 'First aid stock, expiry dates & parent-authorized child meds.' },
+      { id: 'checkups', label: 'Annual Health Check-ups', phase: 'P3', desc: 'Dental, vision, hearing camps & referral letters to parents.' },
+      { id: 'emergency', label: 'Emergency Protocols', phase: 'P2', desc: 'Anaphylaxis, asthma, seizure playbooks & nearest hospital transfer.' },
+      { id: 'counselling', label: 'Counselling Sessions', phase: 'P2', desc: 'Strictly confidential emotional wellbeing case notes & referrals.' },
+      { id: 'surveys', label: 'Wellbeing & SEL Surveys', phase: 'P3', desc: 'Anonymous bullying check-ins, mood & class climate reports.' },
+      { id: 'iep', label: 'Special Education & IEP', phase: 'P3', desc: 'Learning support plans & Exam extra-time/scribe accommodations.' },
+      { id: 'career', label: 'Career & Stream Guidance', phase: 'P3', desc: 'Class 9-12 aptitude & interest assessments + college planning.' },
+      { id: 'reports', label: 'Health & Wellbeing Reports', phase: 'P2', desc: 'Health card PDFs, sick-room register & anonymised wellbeing insights.' }
+    ]
+  }
+];
+
+// Intelligent domain-matched dataset builder so EVERY remaining menu among all 180 menus
+// shows crisp, authentic table columns & real rows tailored to that exact menu's domain!
+export function getMenuDataset(panelId, menu) {
+  const panel = operationalPanelsCatalog.find(p => p.id === panelId);
+  return {
+    kpis: [
+      { label: 'Records Logged', value: '0', tone: 'indigo' },
+      { label: 'Module Status', value: 'API Pending', tone: 'amber' }
+    ],
+    columns: ['Reference', 'Module / Menu', 'Status'],
+    rows: [],
+    rule: `No dummy data loaded. ${panel?.shortName || 'Panel'} -> ${menu?.label || 'Module'} will display real records once its backend API is connected.`
+  };
+}

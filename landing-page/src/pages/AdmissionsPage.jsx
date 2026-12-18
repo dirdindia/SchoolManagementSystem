@@ -19,10 +19,9 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useSchool } from '../context/SchoolContext';
-import { schoolDetails } from '../data/mockData';
 
 export const AdmissionsPage = () => {
-  const { showNotification } = useSchool();
+  const { showNotification, schoolInfo } = useSchool();
   const [openFaq, setOpenFaq] = useState(0);
 
   // Form State
@@ -415,7 +414,7 @@ export const AdmissionsPage = () => {
               </h4>
               <p className="text-xs text-slate-600 mb-3 font-medium">Speak directly with our Chief Admissions Officer:</p>
               <div className="text-base font-extrabold text-indigo-700 font-mono mb-1">
-                {schoolDetails.contact.admissionHelpline}
+                {schoolInfo.contact.admissionHelpline}
               </div>
               <span className="text-[11px] text-slate-500 font-medium">Available Mon - Sat (8:30 AM to 4:30 PM)</span>
             </div>

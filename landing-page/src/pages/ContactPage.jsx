@@ -11,11 +11,10 @@ import {
   MessageSquare,
   Building
 } from 'lucide-react';
-import { schoolDetails } from '../data/mockData';
 import { useSchool } from '../context/SchoolContext';
 
 export const ContactPage = () => {
-  const { showNotification } = useSchool();
+  const { showNotification, schoolInfo } = useSchool();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -70,7 +69,7 @@ export const ContactPage = () => {
               <h4 className="font-bold text-slate-900 text-sm mb-1">Admissions Helpline</h4>
               <p className="text-xs text-slate-500 mb-3 font-medium">Direct line for 2026-27 inquiries</p>
               <div className="text-sm font-extrabold text-indigo-700 font-mono">
-                {schoolDetails.contact.admissionHelpline}
+                {schoolInfo.contact.admissionHelpline}
               </div>
             </div>
             <span className="text-[11px] text-slate-400 mt-4 block font-medium">Mon - Sat: 8:30 AM - 4:30 PM</span>
@@ -84,7 +83,7 @@ export const ContactPage = () => {
               <h4 className="font-bold text-slate-900 text-sm mb-1">Official Email</h4>
               <p className="text-xs text-slate-500 mb-3 font-medium">For admissions and correspondence</p>
               <div className="text-xs font-bold text-indigo-700 font-mono break-all">
-                {schoolDetails.contact.email}
+                {schoolInfo.contact.email}
               </div>
             </div>
             <span className="text-[11px] text-slate-400 mt-4 block font-medium">24-hour response turnaround</span>
@@ -97,7 +96,7 @@ export const ContactPage = () => {
               </div>
               <h4 className="font-bold text-slate-900 text-sm mb-1">Campus Location</h4>
               <p className="text-xs text-slate-600 leading-relaxed mb-3 font-medium">
-                {schoolDetails.contact.address}
+                {schoolInfo.contact.address}
               </p>
             </div>
             <span className="text-[11px] text-emerald-700 block font-bold">Visitor parking available</span>
@@ -111,7 +110,7 @@ export const ContactPage = () => {
               <h4 className="font-bold text-slate-900 text-sm mb-1">Visiting Hours</h4>
               <p className="text-xs text-slate-500 mb-3 font-medium">Principal & Office appointments</p>
               <div className="text-xs font-bold text-purple-700">
-                {schoolDetails.contact.timings}
+                {schoolInfo.contact.timings}
               </div>
             </div>
             <span className="text-[11px] text-slate-400 mt-4 block font-medium">Closed on Sundays & Holidays</span>

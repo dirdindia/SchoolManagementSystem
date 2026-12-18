@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
@@ -16,16 +16,27 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useSchool } from '../context/SchoolContext';
+import { fetchPublicClasses } from '../services/classesApi';
+
+const DEFAULT_GRADE_OPTIONS = [
+  'Nursery',
+  'KG',
+  'Class 1',
+  'Class 6',
+  'Class 9',
+  'Class 11 - Science (PCM / PCB)'
+];
 
 export const AdmissionInquiryModal = () => {
   const { isAdmissionModalOpen, setIsAdmissionModalOpen, showNotification } = useSchool();
   const [step, setStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [appId, setAppId] = useState('');
+  const [gradeOptions, setGradeOptions] = useState(DEFAULT_GRADE_OPTIONS);
 
   const [formData, setFormData] = useState({
     studentName: '',
-    grade: 'Grade 1',
+    grade: 'Class 1',
     dob: '',
     parentName: '',
     email: '',
@@ -34,6 +45,27 @@ export const AdmissionInquiryModal = () => {
     transportRequired: 'yes',
     specialInterest: 'Robotics & STEM'
   });
+
+  useEffect(() => {
+    if (!isAdmissionModalOpen) return;
+    fetchPublicClasses()
+      .then((data) => {
+        const opts = [];
+        for (const cls of data.classes || []) {
+          if (cls.streams?.length) {
+            for (const st of cls.streams) {
+              opts.push(`${cls.name} - ${st}`);
+            }
+          } else {
+            opts.push(cls.name);
+          }
+        }
+        if (opts.length > 0) {
+          setGradeOptions(opts);
+        }
+      })
+      .catch(() => {});
+  }, [isAdmissionModalOpen]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -167,21 +199,9 @@ export const AdmissionInquiryModal = () => {
                         onChange={handleChange}
                         className="w-full px-3 py-3 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 shadow-2xs"
                       >
-                        <option value="Pre-K / Nursery">Pre-K / Nursery (Age 3+)</option>
-                        <option value="Kindergarten">Kindergarten / KG</option>
-                        <option value="Grade 1">Grade 1</option>
-                        <option value="Grade 2">Grade 2</option>
-                        <option value="Grade 3">Grade 3</option>
-                        <option value="Grade 4">Grade 4</option>
-                        <option value="Grade 5">Grade 5</option>
-                        <option value="Grade 6">Grade 6 (Middle School)</option>
-                        <option value="Grade 7">Grade 7</option>
-                        <option value="Grade 8">Grade 8</option>
-                        <option value="Grade 9">Grade 9 (Secondary)</option>
-                        <option value="Grade 10">Grade 10</option>
-                        <option value="Grade 11 - Science">Grade 11 - Science (PCM / PCB)</option>
-                        <option value="Grade 11 - Commerce">Grade 11 - Commerce & FinTech</option>
-                        <option value="Grade 11 - Humanities">Grade 11 - Humanities</option>
+                        {gradeOptions.map((g) => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
                       </select>
                     </div>
 
