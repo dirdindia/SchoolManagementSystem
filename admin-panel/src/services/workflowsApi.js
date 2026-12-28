@@ -1,84 +1,41 @@
-import { getStoredAuth } from './authApi';
+import api from './api';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-function authHeaders() {
-  const auth = getStoredAuth();
-  return {
-    'Content-Type': 'application/json',
-    ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {})
-  };
-}
-
-async function handleResponse(res, fallbackMsg) {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false) {
-    throw new Error(data.message || fallbackMsg);
-  }
+export async function fetchWorkflowSettings() {
+  const { data } = await api.get('/workflows');
   return data;
 }
 
-export async function fetchWorkflowSettings() {
-  const res = await fetch(`${API_BASE}/workflows`, { headers: authHeaders() });
-  return handleResponse(res, 'Failed to fetch workflow settings');
-}
-
 export async function loadWorkflowDefaults() {
-  const res = await fetch(`${API_BASE}/workflows/load-defaults`, {
-    method: 'POST',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Failed to load workflow defaults');
+  const { data } = await api.post('/workflows/load-defaults');
+  return data;
 }
 
 export async function createApprovalRule(payload) {
-  const res = await fetch(`${API_BASE}/workflows/rules`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify(payload)
-  });
-  return handleResponse(res, 'Failed to create approval rule');
+  const { data } = await api.post('/workflows/rules', payload);
+  return data;
 }
 
 export async function updateApprovalRule(id, payload) {
-  const res = await fetch(`${API_BASE}/workflows/rules/${id}`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify(payload)
-  });
-  return handleResponse(res, 'Failed to update approval rule');
+  const { data } = await api.put(`/workflows/rules/${id}`, payload);
+  return data;
 }
 
 export async function deleteApprovalRule(id) {
-  const res = await fetch(`${API_BASE}/workflows/rules/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Failed to delete approval rule');
+  const { data } = await api.delete(`/workflows/rules/${id}`);
+  return data;
 }
 
 export async function saveIntegrationConfig(payload) {
-  const res = await fetch(`${API_BASE}/workflows/integrations`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify(payload)
-  });
-  return handleResponse(res, 'Failed to save integration');
+  const { data } = await api.post('/workflows/integrations', payload);
+  return data;
 }
 
 export async function updateIntegrationConfig(id, payload) {
-  const res = await fetch(`${API_BASE}/workflows/integrations/${id}`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify(payload)
-  });
-  return handleResponse(res, 'Failed to update integration');
+  const { data } = await api.put(`/workflows/integrations/${id}`, payload);
+  return data;
 }
 
 export async function deleteIntegrationConfig(id) {
-  const res = await fetch(`${API_BASE}/workflows/integrations/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Failed to delete integration');
+  const { data } = await api.delete(`/workflows/integrations/${id}`);
+  return data;
 }

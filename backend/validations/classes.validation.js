@@ -59,9 +59,30 @@ const updateMetaSchema = Joi.object({
   scheduleSummary: Joi.string().allow('').max(300).trim().optional()
 });
 
+const allocationBodySchema = Joi.object({
+  financialYearId: objectId.required(),
+  classId: objectId.required(),
+  sectionName: Joi.string().min(1).max(30).trim().uppercase().required(),
+  classTeacherId: objectId.allow('', null).optional(),
+  subjectTeachers: Joi.array().items(
+    Joi.object({
+      subjectId: objectId.required(),
+      teacherId: objectId.allow('', null).optional(),
+      periodsPerWeek: Joi.number().integer().min(0).max(40).default(5)
+    })
+  ).default([])
+});
+
+const copyAllocationsSchema = Joi.object({
+  sourceFinancialYearId: objectId.required(),
+  targetFinancialYearId: objectId.required()
+});
+
 module.exports = {
   createClassSchema,
   updateClassSchema,
   subjectSchema,
-  updateMetaSchema
+  updateMetaSchema,
+  allocationBodySchema,
+  copyAllocationsSchema
 };

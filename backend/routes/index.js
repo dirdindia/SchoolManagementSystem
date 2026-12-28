@@ -12,6 +12,11 @@ const alumniRoutes = require('./alumni.routes');
 const rolePermissionRoutes = require('./rolePermission.routes');
 const workflowRoutes = require('./workflow.routes');
 const complianceRoutes = require('./compliance.routes');
+const financialYearRoutes = require('./financialYear.routes');
+const studentRoutes = require('./student.routes');
+const feeSetupRoutes = require('./feeSetup.routes');
+const feesPayrollRoutes = require('./feesPayroll.routes');
+const studentPortalRoutes = require('./studentPortal.routes');
 
 const router = express.Router();
 
@@ -28,5 +33,10 @@ router.use('/alumni', alumniRoutes);
 router.use('/roles', rolePermissionRoutes);
 router.use('/workflows', workflowRoutes);
 router.use('/compliance', complianceRoutes);
+router.use('/financial-years', financialYearRoutes);
+router.use('/students', studentRoutes);
+router.use('/fees', feeSetupRoutes);
+router.use('/fees', feesPayrollRoutes);
+router.use('/student-portal', studentPortalRoutes);
 
 module.exports = router;

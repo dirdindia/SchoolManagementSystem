@@ -1,66 +1,31 @@
-import { getStoredAuth } from './authApi';
+import api from './api';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export async function fetchComplianceDocs({ search = '', category = '', status = '' } = {}) {
+  const params = {};
+  if (search.trim()) params.search = search.trim();
+  if (category) params.category = category;
+  if (status) params.status = status;
 
-function authHeaders() {
-  const auth = getStoredAuth();
-  return {
-    'Content-Type': 'application/json',
-    ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {})
-  };
-}
-
-async function handleResponse(res, fallbackMsg) {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false) {
-    throw new Error(data.message || fallbackMsg);
-  }
+  const { data } = await api.get('/compliance', { params });
   return data;
 }
 
-export async function fetchComplianceDocs({ search = '', category = '', status = '' } = {}) {
-  const params = new URLSearchParams();
-  if (search.trim()) params.set('search', search.trim());
-  if (category) params.set('category', category);
-  if (status) params.set('status', status);
-
-  const query = params.toString();
-  const res = await fetch(`${API_BASE}/compliance${query ? `?${query}` : ''}`, {
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Failed to load compliance records');
-}
-
 export async function createComplianceDoc(payload) {
-  const res = await fetch(`${API_BASE}/compliance`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify(payload)
-  });
-  return handleResponse(res, 'Failed to add compliance document');
+  const { data } = await api.post('/compliance', payload);
+  return data;
 }
 
 export async function updateComplianceDoc(id, payload) {
-  const res = await fetch(`${API_BASE}/compliance/${id}`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify(payload)
-  });
-  return handleResponse(res, 'Failed to update compliance document');
+  const { data } = await api.put(`/compliance/${id}`, payload);
+  return data;
 }
 
 export async function deleteComplianceDoc(id) {
-  const res = await fetch(`${API_BASE}/compliance/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Failed to delete compliance document');
+  const { data } = await api.delete(`/compliance/${id}`);
+  return data;
 }
 
 export async function loadComplianceChecklist() {
-  const res = await fetch(`${API_BASE}/compliance/load-defaults`, {
-    method: 'POST',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Failed to load compliance checklist');
+  const { data } = await api.post('/compliance/load-defaults');
+  return data;
 }

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Plus, Pencil, Trash2, Layers, BookOpen, Flag, X, Check, Save
+  Plus, Pencil, Trash2, Layers, BookOpen, Flag, X, Check, Save, UserCheck, CalendarDays
 } from 'lucide-react';
 import { useAlertConfirm } from '../context/AlertConfirmContext';
+import { ClassAllocationTab } from '../components/ClassAllocationTab';
+import { TimetableTab } from '../components/TimetableTab';
 import {
   fetchAcademicOverview,
   createSchoolClass,
@@ -404,11 +406,13 @@ export function ClassesSubjectsPage() {
             )}
           </div>
 
-          {/* Dedicated 1-Row 3-Tab Switcher */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-stone-100/90 p-1.5 rounded-2xl border border-stone-200/70">
+          {/* Dedicated 1-Row 5-Tab Switcher */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 bg-stone-100/90 p-1.5 rounded-2xl border border-stone-200/70">
             {[
               { id: 'wings', label: 'Classes & Sections', icon: Layers },
               { id: 'subjects', label: 'Subjects', icon: BookOpen },
+              { id: 'allocations', label: 'Teachers (FY)', icon: UserCheck },
+              { id: 'timetable', label: 'Timetable (FY)', icon: CalendarDays },
               { id: 'houses', label: 'Houses & Schedule', icon: Flag }
             ].map((t) => (
               <button
@@ -434,6 +438,16 @@ export function ClassesSubjectsPage() {
           </div>
         ) : (
           <>
+            {/* TAB: FY TEACHER ALLOCATIONS */}
+            {tab === 'allocations' && (
+              <ClassAllocationTab classes={classes} subjects={subjects} />
+            )}
+
+            {/* TAB: FY WEEKLY TIMETABLE */}
+            {tab === 'timetable' && (
+              <TimetableTab classes={classes} />
+            )}
+
             {/* TAB 1: WINGS & CLASSES */}
             {tab === 'wings' && (
               <div className="space-y-5">

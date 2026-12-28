@@ -1,11 +1,13 @@
+const mongoose = require('mongoose');
 const { SchoolClass } = require('../models/SchoolClass');
 const { Subject } = require('../models/Subject');
 const { AcademicMeta } = require('../models/AcademicMeta');
+const { StudentEnrollment } = require('../models/StudentEnrollment');
 const { seedClasses } = require('../utils/seedClasses');
 const { asyncHandler } = require('../utils/asyncHandler');
 
-// Helper: compute wing summaries from live classes
-function buildWingSummary(classes) {
+// Helper: compute wing summaries from live classes (and optional FY enrollments map)
+function buildWingSummary(classes, enrollmentCountByClassId = null) {
   const wingOrder = ['Pre-Primary', 'Primary', 'Middle', 'Secondary', 'Senior Secondary'];
   return wingOrder.map((wingName) => {
     const wingClasses = classes.filter((c) => c.wing === wingName && c.isActive !== false);
@@ -14,8 +16,13 @@ function buildWingSummary(classes) {
     let sectionCount = 0;
 
     for (const cls of wingClasses) {
+      if (enrollmentCountByClassId) {
+        strength += Number(enrollmentCountByClassId.get(String(cls._id)) || 0);
+      }
       for (const sec of cls.sections || []) {
-        strength += Number(sec.strength || 0);
+        if (!enrollmentCountByClassId) {
+          strength += Number(sec.strength || 0);
+        }
         capacity += Number(sec.capacity || 0);
         sectionCount += 1;
       }
@@ -34,19 +41,32 @@ function buildWingSummary(classes) {
 }
 
 // Public GET /api/classes (Admin Panel + Landing Page)
-const getAcademicOverview = asyncHandler(async (_req, res) => {
+const getAcademicOverview = asyncHandler(async (req, res) => {
   await seedClasses();
 
-  const [classes, subjects, meta] = await Promise.all([
+  const { financialYearId } = req.query;
+  const hasValidFy = financialYearId && mongoose.Types.ObjectId.isValid(financialYearId);
+
+  const [classes, subjects, meta, fyCounts] = await Promise.all([
     SchoolClass.find()
       .populate('subjects', 'code name type periodsPerWeek practicalInfo')
       .sort({ order: 1, name: 1 })
       .lean(),
     Subject.find().sort({ code: 1 }).lean(),
-    AcademicMeta.findOne({ singletonKey: 'MAIN_ACADEMIC_META' }).lean()
+    AcademicMeta.findOne({ singletonKey: 'MAIN_ACADEMIC_META' }).lean(),
+    hasValidFy
+      ? StudentEnrollment.aggregate([
+          { $match: { financialYearId: new mongoose.Types.ObjectId(financialYearId) } },
+          { $group: { _id: '$classId', count: { $sum: 1 } } }
+        ])
+      : Promise.resolve(null)
   ]);
 
-  const wingSummary = buildWingSummary(classes);
+  const countMap = fyCounts
+    ? new Map(fyCounts.map((item) => [String(item._id), item.count]))
+    : null;
+
+  const wingSummary = buildWingSummary(classes, countMap);
   const totalSections = classes.reduce((sum, c) => sum + (c.sections?.length || 0), 0);
   const totalStrength = wingSummary.reduce((sum, w) => sum + w.strength, 0);
   const totalCapacity = wingSummary.reduce((sum, w) => sum + w.capacity, 0);

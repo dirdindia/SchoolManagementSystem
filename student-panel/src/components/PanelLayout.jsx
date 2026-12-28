@@ -1,490 +1,436 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Menu, X, Search, Bell, Star, Printer, Download, History,
-  ChevronLeft, ChevronRight, Globe, Calendar, ShieldCheck, CheckCircle2, Sparkles
+  Menu, X, Search, Bell, Printer, LogOut,
+  ChevronLeft, ChevronRight, Lock, Sparkles,
+  LayoutDashboard, CalendarDays, IndianRupee, Megaphone,
+  FileCheck2, BadgeCheck, Award, Bus, UserCheck,
+  BookOpen, Video, Library, Trophy, Layers, RefreshCw, CheckCheck
 } from 'lucide-react';
+
+function formatShortTime(isoDate) {
+  if (!isoDate) return 'Just now';
+  const diffMin = Math.floor((Date.now() - new Date(isoDate).getTime()) / 60000);
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return new Date(isoDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+}
+
+const iconMap = {
+  LayoutDashboard,
+  CalendarDays,
+  IndianRupee,
+  Megaphone,
+  FileCheck2,
+  BadgeCheck,
+  Award,
+  Bus,
+  UserCheck,
+  BookOpen,
+  Video,
+  Library,
+  Trophy,
+  Layers
+};
 
 export function PanelLayout({
   panelTitle,
-  port,
-  accentColor = 'indigo',
+  schoolProfile,
   userName,
   userRole,
   menuGroups,
   activeId,
   onSelect,
-  alerts = [],
+  notifications = [],
+  unreadCount = 0,
+  alertsLoading = false,
+  onRefreshNotifications,
+  onOpenNotification,
+  onMarkAllRead,
+  financialYears = [],
+  selectedYearId = '',
+  onYearChange,
   quickActionLabel,
   onQuickAction,
-  onNotify,
+  onLogout,
   children
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [menuSearch, setMenuSearch] = useState('');
-  const [globalQuery, setGlobalQuery] = useState('');
-  const [academicYear, setAcademicYear] = useState('2026-27');
-  const [lang, setLang] = useState('EN');
   const [showAlerts, setShowAlerts] = useState(false);
-  const [pinnedIds, setPinnedIds] = useState(() => {
-    const first = menuGroups?.[0]?.items?.[0]?.id;
-    return first ? [first] : [];
-  });
 
-  const allItems = menuGroups.flatMap(g => g.items.map(it => ({ ...it, group: g.title })));
-  const activeItem = allItems.find(it => it.id === activeId) || allItems[0];
+  const allItems = menuGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g.title })));
+  const activeItem = allItems.find((it) => it.id === activeId) || allItems[0];
+  const selectedYear = financialYears.find((y) => y._id === selectedYearId) || financialYears[0] || null;
 
-  const accentMap = {
-    indigo: { active: 'bg-indigo-600 text-white shadow-sm', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', btn: 'bg-indigo-600 hover:bg-indigo-700' },
-    violet: { active: 'bg-violet-600 text-white shadow-sm', badge: 'bg-violet-50 text-violet-700 border-violet-200', btn: 'bg-violet-600 hover:bg-violet-700' },
-    emerald: { active: 'bg-emerald-600 text-white shadow-sm', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', btn: 'bg-emerald-600 hover:bg-emerald-700' },
-    amber: { active: 'bg-amber-600 text-white shadow-sm', badge: 'bg-amber-50 text-amber-800 border-amber-200', btn: 'bg-amber-600 hover:bg-amber-700' },
-    rose: { active: 'bg-rose-600 text-white shadow-sm', badge: 'bg-rose-50 text-rose-700 border-rose-200', btn: 'bg-rose-600 hover:bg-rose-700' },
-    teal: { active: 'bg-teal-600 text-white shadow-sm', badge: 'bg-teal-50 text-teal-700 border-teal-200', btn: 'bg-teal-600 hover:bg-teal-700' },
-    cyan: { active: 'bg-cyan-700 text-white shadow-sm', badge: 'bg-cyan-50 text-cyan-800 border-cyan-200', btn: 'bg-cyan-700 hover:bg-cyan-800' },
-    purple: { active: 'bg-purple-600 text-white shadow-sm', badge: 'bg-purple-50 text-purple-700 border-purple-200', btn: 'bg-purple-600 hover:bg-purple-700' }
-  };
-  const theme = accentMap[accentColor] || accentMap.indigo;
+  const renderSidebarBody = (isMobile = false) => {
+    const expanded = sidebarOpen || isMobile;
 
-  const togglePin = (e, id) => {
-    e.stopPropagation();
-    setPinnedIds(prev => (prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]));
-  };
-
-  const phaseStyle = (phase) => {
-    if (phase === 'MVP') return 'bg-emerald-100 text-emerald-800';
-    if (phase === 'P2') return 'bg-amber-100 text-amber-800';
-    return 'bg-slate-200 text-slate-700';
-  };
-
-  const renderSidebarBody = (isMobile = false) => (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200">
-      {/* Brand Header */}
-      <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <img src="/school-logo.svg" alt="GIS Logo" className="w-10 h-10 object-contain shrink-0" />
-          {(sidebarOpen || isMobile) && (
-            <div className="min-w-0">
-              <div className="font-display font-black text-xs text-slate-900 truncate">
-                Gurukul International
-              </div>
-              <div className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider truncate">
-                {panelTitle} • :{port}
-              </div>
+    return (
+      <div className="flex flex-col h-full bg-[#FDFCFA] border-r border-stone-200/80 select-none">
+        {/* Brand Header (Matching Super Admin) */}
+        <div className="h-[68px] px-4 border-b border-stone-200/60 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-700 via-teal-800 to-emerald-950 border border-teal-900/20 flex items-center justify-center p-1.5 shrink-0 shadow-sm overflow-hidden">
+              <img
+                src={schoolProfile?.logoUrl || '/school-logo.svg'}
+                alt="School Logo"
+                className="w-full h-full object-contain brightness-110"
+              />
             </div>
+            {expanded && (
+              <div className="min-w-0">
+                <div className="font-display font-extrabold text-[15px] tracking-tight text-stone-900 truncate">
+                  {schoolProfile?.shortName || schoolProfile?.name || 'Gurukul ERP'}
+                </div>
+                <div className="text-[11px] font-medium text-stone-500 truncate flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block animate-pulse" />
+                  <span>{panelTitle}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-1.5 rounded-xl text-stone-400 hover:bg-stone-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-1.5 rounded-xl text-stone-400 hover:text-stone-800 hover:bg-stone-100 hidden lg:flex transition-colors cursor-pointer"
+              title={sidebarOpen ? 'Collapse Sidebar' : 'Expand Sidebar'}
+            >
+              {sidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
           )}
         </div>
-        {isMobile ? (
-          <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-            <X className="w-4 h-4" />
-          </button>
-        ) : (
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hidden lg:flex"
-            title={sidebarOpen ? 'Collapse Sidebar' : 'Expand Sidebar'}
-          >
-            {sidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </button>
+
+        {/* Module Search */}
+        {expanded && (
+          <div className="px-3.5 pt-3.5 pb-1 shrink-0">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={menuSearch}
+                onChange={(e) => setMenuSearch(e.target.value)}
+                placeholder="Jump to module..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-stone-100/80 border border-stone-200/70 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Categorized Navigation Groups */}
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+          {menuGroups.map((group) => {
+            const matching = group.items.filter(
+              (it) =>
+                it.label.toLowerCase().includes(menuSearch.toLowerCase()) ||
+                (it.desc && it.desc.toLowerCase().includes(menuSearch.toLowerCase())) ||
+                group.title.toLowerCase().includes(menuSearch.toLowerCase())
+            );
+            if (matching.length === 0) return null;
+
+            return (
+              <div key={group.title}>
+                {expanded && (
+                  <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.09em] text-stone-400">
+                    {group.title}
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  {matching.map((item) => {
+                    const isActive = activeId === item.id;
+                    const Icon = iconMap[item.icon] || Layers;
+
+                    return (
+                      <button
+                        type="button"
+                        key={item.id}
+                        onClick={() => {
+                          onSelect(item.id);
+                          if (isMobile) setMobileMenuOpen(false);
+                        }}
+                        title={item.label}
+                        className={`relative w-full text-left px-3 py-2.5 rounded-xl text-[13px] flex items-center justify-between gap-2.5 transition-colors group cursor-pointer ${
+                          isActive
+                            ? 'text-white font-semibold'
+                            : 'text-stone-600 font-medium hover:text-stone-950 hover:bg-stone-100/80'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.div
+                            layoutId={isMobile ? 'activeStudentSidebarPillMobile' : 'activeStudentSidebarPill'}
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0F2A26] to-[#163B36] shadow-md shadow-teal-950/15 -z-0"
+                          />
+                        )}
+
+                        <div className="relative z-10 flex items-center gap-3 min-w-0">
+                          <Icon
+                            className={`w-[17px] h-[17px] shrink-0 transition-colors ${
+                              isActive ? 'text-teal-300' : 'text-stone-400 group-hover:text-teal-700'
+                            }`}
+                          />
+                          {expanded && <span className="truncate">{item.label}</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Attribution */}
+        {expanded && (
+          <div className="p-3.5 border-t border-stone-200/70 bg-stone-50/70 shrink-0">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-stone-500">
+                {schoolProfile?.board || 'CBSE'} {schoolProfile?.affiliationNo || '2130849'}
+              </span>
+              <span className="font-bold text-teal-700">Powered by DIRD</span>
+            </div>
+          </div>
         )}
       </div>
-
-      {/* Menu Filter */}
-      {(sidebarOpen || isMobile) && (
-        <div className="p-3 border-b border-slate-100">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={menuSearch}
-              onChange={(e) => setMenuSearch(e.target.value)}
-              placeholder="Filter modules..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-indigo-500"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Pinned Favourites */}
-      {(sidebarOpen || isMobile) && pinnedIds.length > 0 && !menuSearch && (
-        <div className="px-3 pt-3 pb-1">
-          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 mb-1.5 flex items-center gap-1">
-            <Star className="w-3 h-3 text-amber-500 fill-amber-400" /> Pinned Favourites
-          </div>
-          <div className="space-y-1">
-            {allItems.filter(it => pinnedIds.includes(it.id)).map(it => (
-              <button
-                key={`pin-${it.id}`}
-                onClick={() => { onSelect(it.id); if (isMobile) setMobileMenuOpen(false); }}
-                className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all ${
-                  activeId === it.id ? theme.active : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <span className="truncate">{it.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Categorized Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-4">
-        {menuGroups.map((group) => {
-          const matching = group.items.filter(it =>
-            it.label.toLowerCase().includes(menuSearch.toLowerCase()) ||
-            (it.desc && it.desc.toLowerCase().includes(menuSearch.toLowerCase())) ||
-            group.title.toLowerCase().includes(menuSearch.toLowerCase())
-          );
-          if (matching.length === 0) return null;
-
-          return (
-            <div key={group.title}>
-              {(sidebarOpen || isMobile) && (
-                <div className="px-2 mb-1.5 flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    {group.title}
-                  </span>
-                  {group.tag && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      {group.tag}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              <div className="space-y-1">
-                {matching.map((item) => {
-                  const isActive = activeId === item.id;
-                  const isPinned = pinnedIds.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => { onSelect(item.id); if (isMobile) setMobileMenuOpen(false); }}
-                      title={item.label}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all group ${
-                        isActive
-                          ? theme.active
-                          : 'text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="truncate">{(sidebarOpen || isMobile) ? item.label : item.label.slice(0, 2).toUpperCase()}</span>
-                      {(sidebarOpen || isMobile) && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          {item.phase && (
-                            <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                              isActive ? 'bg-white/20 text-white' : phaseStyle(item.phase)
-                            }`}>
-                              {item.phase}
-                            </span>
-                          )}
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            onClick={(e) => togglePin(e, item.id)}
-                            className={`opacity-0 group-hover:opacity-100 transition-opacity ${isPinned ? 'opacity-100' : ''}`}
-                            title="Pin favourite"
-                          >
-                            <Star className={`w-3 h-3 ${isPinned ? 'text-amber-400 fill-amber-400' : 'text-slate-400'}`} />
-                          </span>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </nav>
-
-      {/* Sidebar Bottom Attribution */}
-      {(sidebarOpen || isMobile) && (
-        <div className="p-3.5 border-t border-slate-200 bg-slate-50/80 text-[11px] text-slate-500">
-          <div className="flex items-center justify-between font-bold text-slate-700">
-            <span>CBSE 2130849</span>
-            <span className="text-indigo-700">Powered by DIRD</span>
-          </div>
-          <p className="text-[10px] text-slate-400 mt-0.5">{allItems.length} Doc Modules Loaded</p>
-        </div>
-      )}
-    </div>
-  );
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex">
+    <div className="min-h-screen bg-[#F6F5F0] text-stone-900 font-sans flex">
       {/* Desktop Fixed Sidebar */}
-      <aside className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 z-30 ${sidebarOpen ? 'w-72' : 'w-20'}`}>
+      <aside
+        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 z-30 ${
+          sidebarOpen ? 'w-[274px]' : 'w-20'
+        }`}
+      >
         {renderSidebarBody(false)}
       </aside>
 
-      {/* Mobile Slide-out Sidebar */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl">
-            {renderSidebarBody(true)}
+      {/* Mobile Slide-out Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-stone-950/35 backdrop-blur-xs"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <motion.div
+              initial={{ x: -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: -280 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              className="relative w-[274px] max-w-[85vw] h-full z-10 shadow-2xl"
+            >
+              {renderSidebarBody(true)}
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
-      {/* Right Main Column */}
+      {/* Right Workspace Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Standard Header Bar (Doc §3.3) */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3 shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700"
-                aria-label="Open menu"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-sm sm:text-lg font-display font-extrabold text-slate-900 truncate">
-                    {activeItem?.label || panelTitle}
-                  </h1>
-                  {activeItem?.phase && (
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${phaseStyle(activeItem.phase)}`}>
-                      {activeItem.phase}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-500 truncate">
-                  {panelTitle} &rsaquo; {activeItem?.group} &bull; Single School ERP (New Delhi)
-                </p>
-              </div>
+        <header className="sticky top-0 z-20 bg-[#FDFCFA]/95 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 h-[68px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 rounded-xl bg-stone-100 text-stone-700 cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-display font-extrabold text-stone-900 truncate">
+                {activeItem?.label || panelTitle}
+              </h1>
+              <p className="text-[11px] text-stone-500 truncate">{activeItem?.desc || panelTitle}</p>
             </div>
+          </div>
 
-            {/* Global Controls: Academic Year, Global Search, Language, Alerts, Action */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="hidden xl:flex items-center relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
-                <input
-                  type="text"
-                  value={globalQuery}
-                  onChange={(e) => setGlobalQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && globalQuery.trim()) {
-                      onNotify?.(`Global Search: Found matching records for "${globalQuery.trim()}".`);
-                    }
-                  }}
-                  placeholder="Global search (Adm #, Mobile, TC)..."
-                  className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs w-56 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
+          <div className="flex items-center gap-2">
+            {financialYears.length > 0 && (
               <select
-                value={academicYear}
-                onChange={(e) => {
-                  setAcademicYear(e.target.value);
-                  onNotify?.(e.target.value === '2026-27' ? 'Switched to Active AY 2026-27' : `Switched to Read-Only Archive AY ${e.target.value}`);
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700"
+                value={selectedYearId}
+                onChange={(e) => onYearChange?.(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-stone-100 border border-stone-200/80 text-xs font-bold text-stone-800 focus:outline-none"
               >
-                <option value="2026-27">AY 2026-27 (Active)</option>
-                <option value="2025-26">AY 2025-26 (Read-Only)</option>
-                <option value="2024-25">AY 2024-25 (Archive)</option>
+                {financialYears.map((fy) => (
+                  <option key={fy._id} value={fy._id}>
+                    FY {fy.label} {fy.isActive ? '(Active)' : ''} {fy.isLocked ? '🔒' : ''}
+                  </option>
+                ))}
               </select>
+            )}
 
+            <div className="relative">
               <button
+                type="button"
                 onClick={() => {
-                  const next = lang === 'EN' ? 'HI' : 'EN';
-                  setLang(next);
-                  onNotify?.(`Interface language switched to ${next === 'EN' ? 'English' : 'हिन्दी (Hindi)'}`);
+                  const next = !showAlerts;
+                  setShowAlerts(next);
+                  if (next) onRefreshNotifications?.();
                 }}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-1"
-                title="Switch Language"
+                className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200/70 text-stone-700 relative cursor-pointer"
+                title="Notifications"
               >
-                <Globe className="w-3.5 h-3.5 text-indigo-600" />
-                <span>{lang}</span>
-              </button>
-
-              <div className="relative">
-                <button
-                  onClick={() => setShowAlerts(!showAlerts)}
-                  className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 relative"
-                  title="Notifications"
-                >
-                  <Bell className="w-4 h-4" />
-                  {alerts.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
-                      {alerts.length}
-                    </span>
-                  )}
-                </button>
-                {showAlerts && (
-                  <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 z-50 space-y-2">
-                    <div className="text-xs font-extrabold text-slate-900 pb-1 border-b border-slate-100">
-                      Panel Alerts ({alerts.length})
-                    </div>
-                    {alerts.map((al, i) => (
-                      <div key={i} className="p-2 rounded-xl bg-slate-50 text-[11px] text-slate-700">
-                        {al}
-                      </div>
-                    ))}
-                  </div>
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-orange-600 text-white text-[9px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
                 )}
-              </div>
+              </button>
+              {showAlerts && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-stone-200 shadow-xl p-3 z-50 space-y-2 whitespace-normal">
+                  <div className="flex items-center justify-between text-xs font-bold text-stone-900 pb-2 border-b border-stone-100">
+                    <span>Notifications ({unreadCount} Unread)</span>
+                    <div className="flex items-center gap-1">
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={onMarkAllRead}
+                          className="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <CheckCheck className="w-3 h-3" /> Read All
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onRefreshNotifications}
+                        className="p-1 rounded-lg hover:bg-stone-100 text-stone-500 cursor-pointer"
+                        title="Refresh Notifications"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${alertsLoading ? 'animate-spin' : ''}`} />
+                      </button>
+                    </div>
+                  </div>
 
-              {quickActionLabel && (
-                <button
-                  onClick={onQuickAction}
-                  className={`px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-sm ${theme.btn}`}
-                >
-                  {quickActionLabel}
-                </button>
+                  {notifications.length === 0 ? (
+                    <div className="py-5 text-center text-[11px] text-stone-500">
+                      No notifications yet.
+                    </div>
+                  ) : (
+                    <div className="max-h-72 overflow-y-auto space-y-1.5">
+                      {notifications.map((item) => (
+                        <button
+                          type="button"
+                          key={item._id}
+                          onClick={() => {
+                            setShowAlerts(false);
+                            onOpenNotification?.(item);
+                          }}
+                          className={`w-full text-left p-2.5 rounded-xl border transition-colors space-y-1 cursor-pointer ${
+                            item.isRead
+                              ? 'bg-stone-50/70 border-stone-200/60 text-stone-500'
+                              : 'bg-teal-50/60 hover:bg-teal-100/60 border-teal-200 text-stone-900'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold truncate">{item.title}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {item.type && (
+                                <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-stone-100 text-stone-600">
+                                  {item.type}
+                                </span>
+                              )}
+                              {!item.isRead && (
+                                <span className="w-2 h-2 rounded-full bg-orange-600 shrink-0" />
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-[11px] leading-snug">{item.message}</div>
+                          <div className="text-[10px] text-stone-400 text-right">
+                            {formatShortTime(item.createdAt)}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
+            </div>
 
-              <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
-                <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-xs flex items-center justify-center">
-                  {userName?.slice(0, 2).toUpperCase()}
-                </div>
-                <div className="leading-tight">
-                  <div className="text-xs font-bold text-slate-900">{userName}</div>
-                  <div className="text-[10px] text-slate-500">{userRole}</div>
-                </div>
+            {quickActionLabel && (
+              <button
+                type="button"
+                onClick={onQuickAction}
+                className="hidden md:inline-flex px-3.5 py-2 rounded-xl bg-[#0F2A26] hover:bg-[#163B36] text-white text-xs font-bold shadow-xs cursor-pointer"
+              >
+                {quickActionLabel}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="hidden sm:inline-flex p-2 rounded-xl bg-stone-100 hover:bg-stone-200/70 text-stone-700 cursor-pointer"
+              title="Print Page"
+            >
+              <Printer className="w-4 h-4" />
+            </button>
+
+            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-stone-200">
+              <div className="w-8 h-8 rounded-full bg-teal-50 border border-teal-200 text-teal-800 font-extrabold text-xs flex items-center justify-center">
+                {userName?.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="leading-tight">
+                <div className="text-xs font-bold text-stone-900">{userName}</div>
+                <div className="text-[10px] text-stone-500">{userRole}</div>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign out"
+              className="p-2 rounded-xl bg-stone-100 hover:bg-rose-50 hover:text-rose-700 text-stone-600 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </header>
 
-        {/* Past Academic Year Read-Only Banner (Doc §3.2) */}
-        {academicYear !== '2026-27' && (
-          <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 text-xs font-bold text-amber-900 flex items-center justify-between">
-            <span>Read-Only Historical Mode: Viewing archived records for Academic Year {academicYear}. Edits disabled.</span>
-            <button onClick={() => setAcademicYear('2026-27')} className="underline">Return to 2026-27</button>
+        {selectedYear?.isLocked && (
+          <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 text-xs font-bold text-amber-900 flex items-center gap-2">
+            <Lock className="w-3.5 h-3.5" />
+            <span>FY {selectedYear.label} is Locked (Read-Only Archive).</span>
           </div>
         )}
 
-        {/* Standard Screen Quick Action Strip (Doc §3.3) */}
-        <div className="px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs text-slate-500 font-medium">
-            {activeItem?.desc}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => onNotify?.(`Printing ${activeItem?.label} report in official A4 school format...`)}
-              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1"
-            >
-              <Printer className="w-3 h-3" /> Print
-            </button>
-            <button
-              onClick={() => onNotify?.(`Exported ${activeItem?.label} dataset (Excel/PDF).`)}
-              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1"
-            >
-              <Download className="w-3 h-3" /> Export
-            </button>
-            <button
-              onClick={() => onNotify?.(`Audit Trail opened for ${activeItem?.label}: all changes logged with user & timestamp.`)}
-              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1"
-            >
-              <History className="w-3 h-3" /> Audit Trail
-            </button>
-          </div>
-        </div>
-
-        {/* Main Workspace Content */}
-        <main className="flex-1 p-4 sm:p-6 space-y-6">
-          {children}
-        </main>
+        <main className="flex-1 px-4 sm:px-8 pb-8 pt-6 space-y-6">{children}</main>
       </div>
     </div>
   );
 }
 
-export function ModuleScreenFallback({ item, panelName, rules = [], reports = [], onAction }) {
-  const [note, setNote] = useState('');
-  const [savedLogs, setSavedLogs] = useState([
-    `${item?.label} initialized for AY 2026-27 • Role permissions & audit logging active.`
-  ]);
-
-  const handleSave = (e) => {
-    e.preventDefault();
-    if (!note.trim()) return;
-    setSavedLogs(prev => [`Saved entry: ${note.trim()} (Logged in Audit Trail)`, ...prev]);
-    onAction?.(`${item?.label}: Record saved and synced across linked panels.`);
-    setNote('');
-  };
-
+export function ModulePlaceholderCard({ item }) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">{item?.group}</span>
-            <h2 className="text-lg font-display font-extrabold text-slate-900 mt-0.5">{item?.label}</h2>
-          </div>
-          <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-            {item?.phase || 'MVP'} Module
-          </span>
-        </div>
-
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item?.desc}</p>
-
-        <form onSubmit={handleSave} className="pt-2 flex flex-col sm:flex-row gap-2.5">
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={`Add ${item?.label} action / record...`}
-            className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
-          />
-          <button
-            type="submit"
-            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0"
-          >
-            Save & Sync
-          </button>
-        </form>
-
-        <div className="space-y-2 pt-2">
-          <div className="text-xs font-bold text-slate-700">Recent Activity & Audit Log</div>
-          {savedLogs.map((log, idx) => (
-            <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>{log}</span>
-            </div>
-          ))}
-        </div>
+    <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-xs max-w-2xl space-y-3">
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">
+        <Sparkles className="w-3.5 h-3.5" /> Upcoming Module
       </div>
-
-      <div className="lg:col-span-5 space-y-4">
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Business Rules & Validations ({panelName})</span>
-          </div>
-          {(rules.length > 0 ? rules : [
-            'Role-based access & field-level data masking enforced.',
-            'Every create/update action writes to the immutable Audit Log.',
-            'Linked downstream notifications respect DLT & quiet-hour policies.'
-          ]).map((r, i) => (
-            <div key={i} className="p-2.5 rounded-xl bg-slate-50 text-xs text-slate-600 border border-slate-100">
-              {r}
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            <span>Reports & Print Formats</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(reports.length > 0 ? reports : ['PDF Summary', 'Excel Export', 'QR Verified Print']).map((rep, i) => (
-              <button
-                key={i}
-                onClick={() => onAction?.(`Generated "${rep}" for ${item?.label}`)}
-                className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200"
-              >
-                {rep}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      <h2 className="text-lg font-display font-extrabold text-stone-900">{item?.label}</h2>
+      <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">{item?.desc}</p>
+      <p className="text-xs text-stone-400">
+        This section shows zero dummy data and will automatically display live records once the corresponding school department module (Teacher / Exam / Library / Canteen) is activated.
+      </p>
     </div>
   );
 }

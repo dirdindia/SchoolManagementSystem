@@ -40,7 +40,10 @@ const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5174')
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    const isDevLocalhost =
+      process.env.NODE_ENV !== 'production' &&
+      /^http:\/\/(localhost|127\.0\.0\.1):(51\d{2}|30\d{2})$/.test(origin || '');
+    if (!origin || allowedOrigins.includes(origin) || isDevLocalhost) {
       return callback(null, true);
     }
     return callback(new Error(`CORS blocked origin: ${origin}`));

@@ -1,87 +1,82 @@
-import { getStoredAuth } from './authApi';
+import api from './api';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-function authHeaders() {
-  const auth = getStoredAuth();
-  return {
-    'Content-Type': 'application/json',
-    ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {})
-  };
+export async function fetchAcademicOverview(financialYearId = '') {
+  const params = financialYearId ? { financialYearId } : {};
+  const { data } = await api.get('/classes', { params });
+  return data.data;
 }
 
-async function handleResponse(res, fallbackMsg) {
-  const payload = await res.json();
-  if (!res.ok || !payload.success) {
-    const firstErr = payload?.errors?.[0]?.message;
-    throw new Error(firstErr || payload?.message || fallbackMsg);
-  }
-  return payload;
+export async function createSchoolClass(payload) {
+  const { data } = await api.post('/classes', payload);
+  return data;
 }
 
-export async function fetchAcademicOverview() {
-  const res = await fetch(`${API_BASE}/classes`, { cache: 'no-store' });
-  const payload = await handleResponse(res, 'Unable to load classes data.');
-  return payload.data;
-}
-
-export async function createSchoolClass(data) {
-  const res = await fetch(`${API_BASE}/classes`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify(data)
-  });
-  return handleResponse(res, 'Unable to create class.');
-}
-
-export async function updateSchoolClass(id, data) {
-  const res = await fetch(`${API_BASE}/classes/${id}`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify(data)
-  });
-  return handleResponse(res, 'Unable to update class.');
+export async function updateSchoolClass(id, payload) {
+  const { data } = await api.put(`/classes/${id}`, payload);
+  return data;
 }
 
 export async function deleteSchoolClass(id) {
-  const res = await fetch(`${API_BASE}/classes/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Unable to delete class.');
+  const { data } = await api.delete(`/classes/${id}`);
+  return data;
 }
 
-export async function createSubject(data) {
-  const res = await fetch(`${API_BASE}/classes/subjects`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify(data)
-  });
-  return handleResponse(res, 'Unable to add subject.');
+export async function createSubject(payload) {
+  const { data } = await api.post('/classes/subjects', payload);
+  return data;
 }
 
-export async function updateSubject(id, data) {
-  const res = await fetch(`${API_BASE}/classes/subjects/${id}`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify(data)
-  });
-  return handleResponse(res, 'Unable to update subject.');
+export async function updateSubject(id, payload) {
+  const { data } = await api.put(`/classes/subjects/${id}`, payload);
+  return data;
 }
 
 export async function deleteSubject(id) {
-  const res = await fetch(`${API_BASE}/classes/subjects/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders()
-  });
-  return handleResponse(res, 'Unable to delete subject.');
+  const { data } = await api.delete(`/classes/subjects/${id}`);
+  return data;
 }
 
-export async function updateAcademicMeta(data) {
-  const res = await fetch(`${API_BASE}/classes/meta`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify(data)
+export async function updateAcademicMeta(payload) {
+  const { data } = await api.put('/classes/meta', payload);
+  return data;
+}
+
+export async function fetchClassAllocations(financialYearId) {
+  const params = financialYearId ? { financialYearId } : {};
+  const { data } = await api.get('/classes/allocations', { params });
+  return data;
+}
+
+export async function saveClassAllocation(payload) {
+  const { data } = await api.put('/classes/allocations', payload);
+  return data;
+}
+
+export async function copyClassAllocations(sourceFinancialYearId, targetFinancialYearId) {
+  const { data } = await api.post('/classes/allocations/copy-from', {
+    sourceFinancialYearId,
+    targetFinancialYearId
   });
-  return handleResponse(res, 'Unable to save houses & schedule settings.');
+  return data;
+}
+
+export async function fetchTimetableWorkspace(financialYearId) {
+  const params = financialYearId ? { financialYearId } : {};
+  const { data } = await api.get('/classes/timetable', { params });
+  return data;
+}
+
+export async function savePeriodSchedule(payload) {
+  const { data } = await api.put('/classes/timetable/schedule', payload);
+  return data;
+}
+
+export async function loadDefaultBellSchedule(financialYearId) {
+  const { data } = await api.post('/classes/timetable/schedule/load-defaults', { financialYearId });
+  return data;
+}
+
+export async function saveSectionTimetable(payload) {
+  const { data } = await api.put('/classes/timetable/section', payload);
+  return data;
 }

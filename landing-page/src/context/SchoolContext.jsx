@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { schoolDetails } from '../data/mockData';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import api from '../services/api';
 
 const SchoolContext = createContext();
 
@@ -58,9 +57,9 @@ export const SchoolProvider = ({ children }) => {
   const [schoolInfo, setSchoolInfo] = useState(() => mergeSchoolInfo(null));
 
   useEffect(() => {
-    fetch(`${API_BASE}/school-profile`, { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((payload) => {
+    api
+      .get('/school-profile')
+      .then(({ data: payload }) => {
         if (payload?.success && payload?.data) {
           setSchoolInfo(mergeSchoolInfo(payload.data));
         }

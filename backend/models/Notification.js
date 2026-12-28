@@ -1,5 +1,22 @@
 const mongoose = require('mongoose');
 
+const NOTIFICATION_TYPES = [
+  // Admin / Staff operational alerts
+  'application',
+  'admission',
+  'approval',
+  'payroll',
+  'system',
+  // Student / Parent / Academic alerts
+  'notice',
+  'fee',
+  'leave',
+  'holiday',
+  'homework',
+  'exam',
+  'attendance'
+];
+
 const notificationSchema = new mongoose.Schema(
   {
     title: {
@@ -14,16 +31,32 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['application', 'admission', 'approval', 'payroll', 'system'],
+      enum: NOTIFICATION_TYPES,
       default: 'application'
     },
     targetRoles: {
       type: [String],
       default: ['super_admin', 'admin', 'hr', 'principal']
     },
+    // Optional targeting for student/class-specific alerts
+    targetStudentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Student',
+      default: null
+    },
+    targetClassId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'SchoolClass',
+      default: null
+    },
     link: {
       type: String,
       default: '/staff?tab=requests',
+      trim: true
+    },
+    targetTab: {
+      type: String,
+      default: 'home',
       trim: true
     },
     refId: {
@@ -34,6 +67,10 @@ const notificationSchema = new mongoose.Schema(
     isRead: {
       type: Boolean,
       default: false
+    },
+    readByIds: {
+      type: [mongoose.Schema.Types.ObjectId],
+      default: []
     },
     readAt: {
       type: Date
@@ -47,10 +84,12 @@ const notificationSchema = new mongoose.Schema(
 
 // Fast bell query by role + unread + newest first
 notificationSchema.index({ targetRoles: 1, isRead: 1, createdAt: -1 });
+notificationSchema.index({ targetRoles: 1, targetStudentId: 1, createdAt: -1 });
 notificationSchema.index({ refId: 1 });
 // Auto-expire notifications older than 30 days to keep collection lean
 notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 30 });
 
 module.exports = {
-  Notification: mongoose.model('Notification', notificationSchema)
+  Notification: mongoose.model('Notification', notificationSchema),
+  NOTIFICATION_TYPES
 };

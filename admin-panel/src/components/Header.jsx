@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, Bell, Plus, Printer, Download, History, LogOut, RefreshCw, CheckCheck } from 'lucide-react';
+import { Menu, Search, Bell, Plus, Printer, Download, History, LogOut, RefreshCw, CheckCheck, CalendarDays, Lock } from 'lucide-react';
 import { adminMenuGroups } from '../menuConfig';
 import { useAlertConfirm } from '../context/AlertConfirmContext';
+import { useFinancialYear } from '../context/FinancialYearContext';
 import {
   fetchNotifications,
   markNotificationRead,
@@ -23,6 +24,7 @@ export function Header({ onOpenMobileMenu, authUser, onLogout }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { showAlert, confirmAction } = useAlertConfirm();
+  const { financialYears, selectedYear, selectedYearId, setSelectedYearId } = useFinancialYear();
   const [globalQuery, setGlobalQuery] = useState('');
   const [showAlerts, setShowAlerts] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -143,6 +145,39 @@ export function Header({ onOpenMobileMenu, authUser, onLogout }) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          {financialYears.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => navigate('/calendar')}
+              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+              title="Create your first Financial / Academic Year"
+            >
+              <CalendarDays className="w-3.5 h-3.5" />
+              <span>Setup FY</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-stone-200/90 text-xs">
+              <CalendarDays className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <select
+                aria-label="Select Financial Year"
+                value={selectedYearId}
+                onChange={(e) => setSelectedYearId(e.target.value)}
+                className="bg-transparent text-xs font-bold text-stone-800 focus:outline-none cursor-pointer pr-1"
+              >
+                {financialYears.map((fy) => (
+                  <option key={fy._id} value={fy._id}>
+                    FY {fy.label}{fy.isActive ? ' (Active)' : ''}
+                  </option>
+                ))}
+              </select>
+              {selectedYear?.isLocked && (
+                <span title="This Financial Year is Locked (Read-Only)" className="text-amber-600 flex items-center">
+                  <Lock className="w-3 h-3" />
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="relative shrink-0">
             <button
               onClick={() => {

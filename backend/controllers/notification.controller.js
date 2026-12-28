@@ -6,7 +6,7 @@ const { syncComplianceExpiryAlerts } = require('../utils/syncComplianceAlerts');
 const getNotifications = asyncHandler(async (req, res) => {
   await syncComplianceExpiryAlerts();
 
-  const filter = { targetRoles: req.user.role };
+  const filter = { targetRoles: req.user.role, targetStudentId: null };
 
   const [notifications, unreadCount] = await Promise.all([
     Notification.find(filter).sort({ createdAt: -1 }).limit(20).lean(),
@@ -23,7 +23,7 @@ const getNotifications = asyncHandler(async (req, res) => {
 // PATCH /api/notifications/read-all
 const markAllAsRead = asyncHandler(async (req, res) => {
   await Notification.updateMany(
-    { targetRoles: req.user.role, isRead: false },
+    { targetRoles: req.user.role, targetStudentId: null, isRead: false },
     { $set: { isRead: true, readAt: new Date() } }
   );
 
