@@ -16,7 +16,6 @@ import {
   Calendar,
   Layers
 } from 'lucide-react';
-import { Hero3DCanvas } from './3d/Hero3DCanvas';
 import { useSchool } from '../context/SchoolContext';
 import { schoolDetails, heroCampusGallery } from '../data/mockData';
 
@@ -24,7 +23,6 @@ export const HeroSection = () => {
   const { setIsAdmissionModalOpen } = useSchool();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   // Auto-cycle through the 4 school campus pictures
   useEffect(() => {
@@ -35,28 +33,24 @@ export const HeroSection = () => {
     return () => clearInterval(interval);
   }, [isHovered]);
 
-  const handleMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 20; // -10 to +10 deg
-    const y = ((e.clientY - rect.top) / rect.height - 0.5) * -20; // -10 to +10 deg
-    setMousePosition({ x, y });
-  };
-
-  const handleMouseLeave = () => {
-    setMousePosition({ x: 0, y: 0 });
-    setIsHovered(false);
-  };
-
   const currentPhoto = heroCampusGallery[activePhotoIndex];
 
   return (
-    <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden py-10 lg:py-16 bg-gradient-to-b from-slate-50 via-indigo-50/20 to-slate-50">
-      {/* Three.js 3D Celestial Gyroscopic Canvas Layer in Background */}
-      {/* <Hero3DCanvas /> */}
+    <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden py-10 lg:py-16 bg-gradient-to-b from-slate-50 via-indigo-50/25 to-slate-50">
+      {/* Subtle Perspective Grid Background */}
+      <div className="absolute inset-0 perspective-grid opacity-80 pointer-events-none" />
 
-      {/* Atmospheric Soft Light Ambient Glows */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-200/40 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-amber-200/40 rounded-full blur-[140px] pointer-events-none" />
+      {/* Atmospheric Floating Glows */}
+      <motion.div
+        animate={{ y: [0, -18, 0], scale: [1, 1.06, 1] }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute top-1/4 left-1/5 w-96 h-96 bg-indigo-200/45 rounded-full blur-[130px] pointer-events-none"
+      />
+      <motion.div
+        animate={{ y: [0, 18, 0], scale: [1, 1.08, 1] }}
+        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute bottom-1/4 right-1/5 w-96 h-96 bg-amber-200/45 rounded-full blur-[130px] pointer-events-none"
+      />
 
       {/* Hero Foreground Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
@@ -110,10 +104,10 @@ export const HeroSection = () => {
             <div className="flex flex-wrap items-center gap-3.5 w-full sm:w-auto mb-8">
               <button
                 onClick={() => setIsAdmissionModalOpen(true)}
-                className="relative group overflow-hidden px-6 py-3.5 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-700 to-amber-600 shadow-lg shadow-indigo-600/25 hover:bg-indigo-700 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer"
+                className="relative btn-shimmer group overflow-hidden px-6 py-3.5 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-700 to-amber-600 shadow-lg shadow-indigo-600/30 hover:scale-[1.03] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer"
               >
                 <span>Apply for Admission (2026-27)</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
               </button>
 
               <Link
@@ -142,25 +136,14 @@ export const HeroSection = () => {
             </div>
           </motion.div>
 
-          {/* Right Column: 3D Animated School Pictures Showcase */}
+          {/* Right Column: Animated School Pictures Showcase */}
           <div className="lg:col-span-6 relative flex flex-col items-center">
-            
-            {/* 3D Perspective Stage Container */}
-            <div 
-              className="w-full max-w-lg perspective-[1200px]"
-              onMouseMove={handleMouseMove}
+            <div
+              className="w-full max-w-lg"
               onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={handleMouseLeave}
+              onMouseLeave={() => setIsHovered(false)}
             >
-              <motion.div
-                animate={{
-                  rotateY: mousePosition.x,
-                  rotateX: mousePosition.y,
-                }}
-                transition={{ type: "spring", stiffness: 180, damping: 20 }}
-                className="relative rounded-3xl overflow-hidden border-2 border-white shadow-2xl shadow-indigo-900/15 bg-white aspect-[4/3] group"
-                style={{ transformStyle: "preserve-3d" }}
-              >
+              <div className="relative rounded-3xl overflow-hidden border-2 border-white shadow-2xl shadow-indigo-900/15 bg-white aspect-[4/3] group">
                 {/* Active Photo with Smooth Transition */}
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -174,33 +157,27 @@ export const HeroSection = () => {
                     <img
                       src={currentPhoto.image}
                       alt={currentPhoto.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 brightness-95"
+                      className="w-full h-full object-cover animate-ken-burns transition-transform duration-700 group-hover:scale-110 brightness-95"
                     />
 
                     {/* Subtle Cinematic Bottom Gradient */}
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent pointer-events-none" />
 
-                    {/* Top Floating 3D Badges */}
-                    <div 
-                      className="absolute top-4 left-4 right-4 flex items-center justify-between"
-                      style={{ transform: "translateZ(30px)" }}
-                    >
+                    {/* Top Floating Badges */}
+                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between animate-float-slow">
                       <span className="px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-xs font-bold text-slate-900 border border-slate-200 shadow-md flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                         <span>{currentPhoto.tag}</span>
                       </span>
 
-                      <span className="px-3 py-1 rounded-full bg-indigo-600/90 backdrop-blur-md text-white text-xs font-bold shadow-md flex items-center gap-1">
+                      <span className="px-3 py-1 rounded-full bg-indigo-600/90 backdrop-blur-md text-white text-xs font-bold shadow-md flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                        <span>Live 3D View</span>
+                        <span>Campus Gallery</span>
                       </span>
                     </div>
 
-                    {/* Bottom Floating Caption Card in 3D Depth */}
-                    <div 
-                      className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-xl"
-                      style={{ transform: "translateZ(45px)" }}
-                    >
+                    {/* Bottom Floating Caption Card */}
+                    <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-xl">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">
                           {currentPhoto.badge} • Photo 0{activePhotoIndex + 1} of 0{heroCampusGallery.length}
@@ -241,7 +218,7 @@ export const HeroSection = () => {
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
-              </motion.div>
+              </div>
             </div>
 
             {/* 4 Interactive Thumbnail Pills with Progress Bar */}
@@ -271,13 +248,18 @@ export const HeroSection = () => {
                     <div className="text-[10px] font-bold text-slate-800 truncate block">
                       {photo.title.split(' ')[0]} {photo.title.split(' ')[1]}
                     </div>
-                    {/* Animated Active indicator bar */}
+                    {/* Animated Active Progress Bar */}
                     {isActive && (
-                      <motion.div
-                        layoutId="activePillIndicator"
-                        className="h-1 bg-gradient-to-r from-indigo-600 to-amber-500 rounded-full mt-1"
-                        transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                      />
+                      <div className="h-1 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                        <motion.div
+                          key={`progress-${activePhotoIndex}`}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: isHovered ? 0.5 : 1 }}
+                          transition={{ duration: 4.5, ease: 'linear' }}
+                          style={{ transformOrigin: 'left' }}
+                          className="h-full bg-gradient-to-r from-indigo-600 to-amber-500 rounded-full"
+                        />
+                      </div>
                     )}
                   </button>
                 );

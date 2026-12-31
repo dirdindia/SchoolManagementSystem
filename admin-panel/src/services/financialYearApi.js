@@ -45,3 +45,8 @@ export async function deleteHoliday(financialYearId, holidayId) {
   const { data } = await api.delete(`/financial-years/${financialYearId}/holidays/${holidayId}`);
   return data;
 }
+
+export async function cloneFinancialYearSetup(payload) {
+  const { data } = await api.post('/financial-years/clone-setup', payload);
+  return data;
+}

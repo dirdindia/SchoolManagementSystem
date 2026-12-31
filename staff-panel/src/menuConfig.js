@@ -1,40 +1,41 @@
 export const staffMenuGroups = [
   {
-    title: "Teacher & Class Desk (Doc §9)",
+    title: 'Overview & Desk',
     items: [
-      { id: "dashboard", label: "Teacher Dashboard", phase: "MVP", desc: "Today's periods, pending attendance, homework review & substitution duties." },
-      { id: "timetable", label: "My Timetable", phase: "MVP", desc: "Personal daily & weekly teaching timetable and room locations." },
-      { id: "attendance", label: "Attendance Marker (Daily & Lab)", phase: "MVP", desc: "1st Period Daily Roll Call + Computer Lab / Subject Period-wise attendance with bunk alerts." },
-      { id: "lesson-plans", label: "Lesson Plans & Syllabus", phase: "MVP", desc: "Submit weekly lesson plans and mark curriculum chapters complete." },
-      { id: "lms", label: "Learning Content (LMS)", phase: "P2", desc: "Upload lecture notes, videos, graded rubrics & topic quizzes." },
-      { id: "homework", label: "Homework & Diary", phase: "MVP", desc: "Assign homework with due dates, attachments & parent acknowledgement." },
-      { id: "gradebook", label: "Gradebook & Marks Entry", phase: "MVP", desc: "Enter term marks, practicals & co-scholastic grades within window." },
-      { id: "question-paper", label: "Question Paper & Tests", phase: "P2", desc: "Create papers with blueprint and upload to encrypted Exam Vault." },
-      { id: "student-profiles", label: "Student 360 Profiles", phase: "MVP", desc: "View marks trends, IEP learning flags & discreet medical/allergy chips." },
-      { id: "remarks", label: "Remarks & Behaviour", phase: "MVP", desc: "Log positive merits, behaviour notes or counselling referrals." },
-      { id: "parent-comm", label: "Parent Communication", phase: "MVP", desc: "Controlled messaging within school quiet hours with read receipts." },
-      { id: "ptm", label: "PTM Scheduler", phase: "P2", desc: "Set parent-teacher meeting slots & record action notes." },
-      { id: "leave-duties", label: "Leave & Duty Roster", phase: "MVP", desc: "Apply leave with substitution trigger & view assembly/exam duties." },
-      { id: "class-teacher", label: "Class Teacher Desk", phase: "MVP", desc: "Approve student leaves, holistic report remarks & trip consents." },
-      { id: "live-classes", label: "Live Hybrid Classes", phase: "P3", desc: "Host online sessions with auto attendance & shared whiteboards." },
-      { id: "cpd", label: "Professional Development", phase: "P3", desc: "Log teacher CPD workshop hours and CBSE training certificates." }
+      { id: 'dashboard', path: '/', label: 'Teacher Dashboard', icon: 'LayoutDashboard', desc: "Today's teaching periods, attendance pulse & pending leave approvals." },
+      { id: 'notices', path: '/notices', label: 'Staff & School Notices', icon: 'Megaphone', desc: 'Published circulars & staff announcements.' }
     ]
   },
   {
-    title: "Co-curricular & Houses",
-    tag: "Merged §20",
+    title: 'Teaching & Classroom',
     items: [
-      { id: "houses", label: "House System & Points", phase: "P3", desc: "Award/deduct house points for sports, academics & discipline." },
-      { id: "clubs", label: "Clubs & Societies", phase: "P3", desc: "Manage Robotics, MUN, Debate & Eco clubs with attendance & showcases." },
-      { id: "sports", label: "Sports Fixtures & Teams", phase: "P3", desc: "Team trials, inter-school tournaments & NIS coach schedules." },
-      { id: "field-trips", label: "Field Trips & Consents", phase: "P3", desc: "Excursion checklists, parent e-consents & bus headcount logs." },
-      { id: "volunteering", label: "Volunteering & Community", phase: "P3", desc: "Verify student SEWA / social service hours and reflections." }
+      { id: 'timetable', path: '/timetable', label: 'My Timetable & Holidays', icon: 'CalendarDays', desc: 'Assigned weekly classes, bell slots & official FY holiday list.' },
+      { id: 'attendance', path: '/attendance', label: 'Attendance Marker', icon: 'UserCheck', desc: 'Daily Roll Call & subject/period-wise student attendance marker.' },
+      { id: 'homework', path: '/homework', label: 'Homework & Diary', icon: 'BookOpen', desc: 'Assign class homework with due dates (auto-notifies students).' }
+    ]
+  },
+  {
+    title: 'Students & Leave Desk',
+    items: [
+      { id: 'class-teacher', path: '/class-teacher', label: 'Student Leave Approvals', icon: 'FileCheck2', desc: 'Review & approve/reject student medical or planned leave requests.' },
+      { id: 'parent-messages', path: '/parent-messages', label: 'Parent Messages', icon: 'MessageSquare', desc: 'Respond to guardian queries & PTM messages from Parent Portal.' },
+      { id: 'student-profiles', path: '/students', label: 'Class Students Directory', icon: 'Users', desc: 'Search students by Class/Section, roll number & guardian contact.' }
+    ]
+  },
+  {
+    title: 'Payroll & Self Service',
+    items: [
+      { id: 'my-leaves', path: '/my-leaves', label: 'My Leave Requests', icon: 'CalendarCheck2', desc: 'Apply for Casual, Medical or Duty leave & track Principal/HR status.' },
+      { id: 'salary', path: '/salary', label: 'My Salary & Payslips', icon: 'Banknote', desc: 'View monthly salary disbursements & print payslips.' },
+      { id: 'profile', path: '/profile', label: 'My Profile & Password', icon: 'BadgeCheck', desc: 'Your teacher credentials, EMP code & portal password settings.' }
+    ]
+  },
+  {
+    title: 'Upcoming Teaching Modules',
+    items: [
+      { id: 'gradebook', path: '/gradebook', label: 'Gradebook & Marks Entry', icon: 'Award', desc: 'Term exam marks entry & co-scholastic grading once Exam Panel launches.' },
+      { id: 'lms', path: '/lms', label: 'Learning Content (LMS)', icon: 'Video', desc: 'Chapter study notes, video uploads & quizzes.' },
+      { id: 'houses', path: '/houses', label: 'Clubs & House Points', icon: 'Trophy', desc: 'House merit points & co-curricular club tracking.' }
     ]
   }
-];
-
-export const staffAlerts = [
-  "Marks Entry Window for Unit Test-2 closes in 24 hours.",
-  "Substitution accepted: Period 3 XI-A Chemistry Lab.",
-  "2 Parent PTM slots booked for Saturday 10:30 AM."
 ];

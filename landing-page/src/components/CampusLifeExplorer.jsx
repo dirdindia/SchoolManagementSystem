@@ -160,9 +160,10 @@ export const CampusLifeExplorer = () => {
               <div className="lg:col-span-6 relative">
                 <div className="relative rounded-2xl overflow-hidden aspect-[4/3] shadow-lg border border-slate-200 group">
                   <img
+                    key={currentFacility.id}
                     src={currentFacility.image}
                     alt={currentFacility.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    className="w-full h-full object-cover animate-ken-burns group-hover:scale-110 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
                   

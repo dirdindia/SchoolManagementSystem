@@ -1,28 +1,142 @@
 export const examMenuGroups = [
   {
-    title: "Examination & Results (Doc §10)",
+    title: 'Overview',
     items: [
-      { id: "dashboard", label: "Exam Dashboard", phase: "MVP", desc: "Exams in progress, marks submission completion & pending moderation." },
-      { id: "exam-setup", label: "Exam Setup", phase: "MVP", desc: "Define terms, periodic tests, practicals, max/pass marks & scaling." },
-      { id: "datesheet", label: "Datesheet Builder", phase: "MVP", desc: "Select classes, subjects, shifts with elective clash detection." },
-      { id: "seating", label: "Seating & Rooms", phase: "P2", desc: "Room bench plans & alternate class mixing algorithm." },
-      { id: "hall-tickets", label: "Hall Tickets / Admit Cards", phase: "MVP", desc: "Generate QR hall tickets with fee/attendance eligibility check." },
-      { id: "invigilation", label: "Invigilation Duty", phase: "P2", desc: "Fair invigilator roster with no self-class invigilation rule." },
-      { id: "paper-vault", label: "Question Paper Vault", phase: "P2", desc: "Encrypted Set A/B/C vault with moderator approval & time-lock." },
-      { id: "marks-control", label: "Marks Entry Control", phase: "MVP", desc: "Open/lock teacher marks entry windows & track completion." },
-      { id: "moderation", label: "Moderation & Grace", phase: "MVP", desc: "Subject distribution review, scaling & up-to-5 grace marks audit." },
-      { id: "results", label: "Result Processing", phase: "MVP", desc: "Totals, CBSE/ICSE weightage, CGPA, ranks & compartment list." },
-      { id: "report-cards", label: "Report Card Designer", phase: "MVP", desc: "NEP 360° Holistic Progress Cards, PDFs with Principal digital sign." },
-      { id: "reeval", label: "Re-evaluation & Supp.", phase: "P2", desc: "Parent re-checking applications, examiner review & supplementary exams." },
-      { id: "coscholastic", label: "Co-scholastic & Holistic", phase: "P2", desc: "Life skills, attitude, art, music, sports & portfolio rubrics." },
-      { id: "board-loc", label: "Board Exam & LOC", phase: "P2", desc: "Class IX-XII CBSE LOC registration, practical marks & board imports." },
-      { id: "analytics", label: "Exam Analytics", phase: "P2", desc: "Item analysis, learning outcome heatmaps & YoY cohort trends." }
+      {
+        id: 'dashboard',
+        path: '/',
+        label: 'Exam Dashboard',
+        icon: 'LayoutDashboard',
+        phase: 'MVP',
+        desc: 'Exams in progress, marks entry completion & result readiness.'
+      }
+    ]
+  },
+  {
+    title: 'Exam Setup & Logistics',
+    items: [
+      {
+        id: 'exam-setup',
+        path: '/exam-setup',
+        label: 'Exam Setup & Terms',
+        icon: 'Settings2',
+        phase: 'MVP',
+        desc: 'Define terms, unit tests, weightage & admit card/result controls.'
+      },
+      {
+        id: 'datesheet',
+        path: '/datesheet',
+        label: 'Datesheet Builder',
+        icon: 'CalendarDays',
+        phase: 'MVP',
+        desc: 'Build class-wise exam timetables with clash checks & max marks.'
+      },
+      {
+        id: 'hall-tickets',
+        path: '/hall-tickets',
+        label: 'Hall Tickets & Admit Cards',
+        icon: 'Ticket',
+        phase: 'MVP',
+        desc: 'Generate printable Admit Cards with Fee NOC clearance status.'
+      }
+    ]
+  },
+  {
+    title: 'Evaluation & Results',
+    items: [
+      {
+        id: 'marks-control',
+        path: '/marks-control',
+        label: 'Marks Entry & Control',
+        icon: 'ClipboardCheck',
+        phase: 'MVP',
+        desc: 'Open/lock teacher marks entry & enter subject marks directly.'
+      },
+      {
+        id: 'moderation',
+        path: '/moderation',
+        label: 'Moderation & Grace',
+        icon: 'SlidersHorizontal',
+        phase: 'MVP',
+        desc: 'Review mark distribution & apply audited grace marks.'
+      },
+      {
+        id: 'results',
+        path: '/results',
+        label: 'Result Processing',
+        icon: 'Award',
+        phase: 'MVP',
+        desc: 'CBSE grade computation, pass/compartment status & publish control.'
+      },
+      {
+        id: 'report-cards',
+        path: '/report-cards',
+        label: 'Report Card Designer',
+        icon: 'FileSpreadsheet',
+        phase: 'MVP',
+        desc: 'Print NEP 360° Progress Cards with school crest & principal sign.'
+      }
+    ]
+  },
+  {
+    title: 'Upcoming Exam Modules',
+    items: [
+      {
+        id: 'seating',
+        path: '/seating',
+        label: 'Seating & Rooms',
+        icon: 'Grid3X3',
+        phase: 'P2',
+        desc: 'Room bench plans & alternate class mixing algorithm.'
+      },
+      {
+        id: 'invigilation',
+        path: '/invigilation',
+        label: 'Invigilation Duty',
+        icon: 'UserCheck',
+        phase: 'P2',
+        desc: 'Fair invigilator roster with no self-class invigilation rule.'
+      },
+      {
+        id: 'paper-vault',
+        path: '/paper-vault',
+        label: 'Question Paper Vault',
+        icon: 'FileLock2',
+        phase: 'P2',
+        desc: 'Encrypted Set A/B/C vault with moderator approval & time-lock.'
+      },
+      {
+        id: 'reeval',
+        path: '/reeval',
+        label: 'Re-evaluation & Supp.',
+        icon: 'RotateCcw',
+        phase: 'P2',
+        desc: 'Parent re-checking applications & supplementary exam workflow.'
+      },
+      {
+        id: 'coscholastic',
+        path: '/coscholastic',
+        label: 'Co-scholastic & Holistic',
+        icon: 'Sparkles',
+        phase: 'P2',
+        desc: 'Life skills, art, music, sports & holistic portfolio rubrics.'
+      },
+      {
+        id: 'board-loc',
+        path: '/board-loc',
+        label: 'Board Exam & LOC',
+        icon: 'Landmark',
+        phase: 'P2',
+        desc: 'Class IX–XII CBSE LOC registration & practical mark exports.'
+      },
+      {
+        id: 'analytics',
+        path: '/analytics',
+        label: 'Exam Analytics',
+        icon: 'BarChart3',
+        phase: 'P2',
+        desc: 'Item analysis, learning outcome heatmaps & YoY cohort trends.'
+      }
     ]
   }
-];
-
-export const examAlerts = [
-  "Unit Test-2 Marks Entry Window closes tomorrow at 5:00 PM.",
-  "Question Paper Set B for Class XII Physics pending moderator sign-off.",
-  "420 Hall Tickets ready for Term-2 Examination."
 ];

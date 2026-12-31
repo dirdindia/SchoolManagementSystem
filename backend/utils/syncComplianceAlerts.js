@@ -1,5 +1,5 @@
-const { ComplianceDoc } = require('../models/ComplianceDoc');
-const { Notification } = require('../models/Notification');
+const { ComplianceDoc } = require('../models/school/ComplianceDoc');
+const { Notification } = require('../models/auth/Notification');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXPIRY_ALERT_WINDOW_DAYS = 30;

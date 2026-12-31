@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { Student } = require('../models/Student');
+const { Student } = require('../models/students/Student');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'gurukul_intl_erp_super_secret_key_2026_dird';

@@ -1,4 +1,4 @@
-const { SchoolProfile } = require('../models/SchoolProfile');
+const { SchoolProfile } = require('../models/school/SchoolProfile');
 
 const DEFAULT_SCHOOL_PROFILE = {
   singletonKey: 'MAIN_SCHOOL',

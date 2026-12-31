@@ -41,3 +41,8 @@ export async function deleteStudentEnrollment(id, financialYearId) {
   const { data } = await api.delete(`/students/${id}`, { params: { financialYearId } });
   return data;
 }
+
+export async function promoteStudents(payload) {
+  const { data } = await api.post('/students/promote', payload);
+  return data;
+}

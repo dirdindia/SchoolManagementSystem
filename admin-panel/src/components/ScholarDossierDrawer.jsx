@@ -4,8 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Phone, Bus, CalendarDays, Printer, BadgeCheck } from 'lucide-react';
 import { useFinancialYear } from '../context/FinancialYearContext';
 import { fetchStudentById } from '../services/studentsApi';
-import { fetchFeeReceipts } from '../services/feesPayrollApi';
+import { fetchFeeLedger, fetchFeeReceipts } from '../services/feesPayrollApi';
 import { fetchSchoolProfile } from '../services/schoolProfileApi';
+import { FeeReceiptModal } from './FeeReceiptModal';
+import { FeePassbookModal } from './FeePassbookModal';
 
 const houseColors = {
   Ashoka: 'bg-indigo-50 text-indigo-700 border-indigo-200',
@@ -28,23 +30,37 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
   const navigate = useNavigate();
   const { selectedYearId, selectedYear } = useFinancialYear();
   const [studentDossierTab, setStudentDossierTab] = useState('overview');
+  const [fullStudent, setFullStudent] = useState(null);
   const [enrollments, setEnrollments] = useState([]);
   const [receipts, setReceipts] = useState([]);
   const [receiptsLoading, setReceiptsLoading] = useState(false);
   const [idCardOpen, setIdCardOpen] = useState(false);
+  const [receiptPreview, setReceiptPreview] = useState(null);
+  const [passbookOpen, setPassbookOpen] = useState(false);
+  const [ledgerSummary, setLedgerSummary] = useState(null);
   const [schoolProfile, setSchoolProfile] = useState(null);
 
   useEffect(() => {
     setStudentDossierTab('overview');
     setIdCardOpen(false);
+    setReceiptPreview(null);
+    setPassbookOpen(false);
+    setLedgerSummary(null);
+    setFullStudent(null);
     if (!selectedStudent?._id) {
       setEnrollments([]);
       setReceipts([]);
       return;
     }
     fetchStudentById(selectedStudent._id)
-      .then((res) => setEnrollments(res.data?.enrollments || []))
-      .catch(() => setEnrollments([]));
+      .then((res) => {
+        setFullStudent(res.data?.student || null);
+        setEnrollments(res.data?.enrollments || []);
+      })
+      .catch(() => {
+        setFullStudent(null);
+        setEnrollments([]);
+      });
   }, [selectedStudent?._id]);
 
   useEffect(() => {
@@ -60,28 +76,45 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
   }, [selectedStudent?._id, selectedYearId]);
 
   useEffect(() => {
-    if (!idCardOpen || schoolProfile) return;
+    if ((!idCardOpen && !receiptPreview && !passbookOpen) || schoolProfile) return;
     fetchSchoolProfile()
       .then((data) => setSchoolProfile(data || {}))
       .catch(() => setSchoolProfile({}));
-  }, [idCardOpen, schoolProfile]);
+  }, [idCardOpen, receiptPreview, passbookOpen, schoolProfile]);
+
+  const handleOpenPassbookModal = async () => {
+    setPassbookOpen(true);
+    if (!ledgerSummary && selectedStudent?._id && selectedYearId) {
+      try {
+        const res = await fetchFeeLedger({ financialYearId: selectedYearId, search: admNo, limit: 10 });
+        const matched = (res.data || []).find((r) => String(r.studentId) === String(selectedStudent._id));
+        if (matched) setLedgerSummary(matched);
+      } catch {
+        // fallback computed cleanly below
+      }
+    }
+  };
 
   if (!selectedStudent) return null;
 
-  const admNo = selectedStudent.admissionNo || selectedStudent.id;
-  const classLabel = selectedStudent.className
-    ? `${selectedStudent.className}-${selectedStudent.sectionName}`
-    : selectedStudent.grade;
-  const roll = selectedStudent.rollNo || selectedStudent.roll || '—';
-  const feeStatus = selectedStudent.feeStatus || selectedStudent.fees || 'Pending';
-  const guardian = selectedStudent.guardianName || selectedStudent.parent || '—';
-  const transportBase = selectedStudent.transportMode || selectedStudent.transport || 'Self Drop';
-  const transport = selectedStudent.transportSlabName
-    ? `${transportBase} (${selectedStudent.transportSlabName})`
+  const stu = { ...selectedStudent, ...(fullStudent || {}) };
+  const admNo = stu.admissionNo || stu.id;
+  const classLabel = stu.className
+    ? `${stu.className}-${stu.sectionName}`
+    : stu.grade;
+  const roll = stu.rollNo || stu.roll || '—';
+  const feeStatus = stu.feeStatus || stu.fees || 'Pending';
+  const guardian = stu.guardianName || stu.parent || '—';
+  const transportBase = stu.transportMode || stu.transport || 'Self Drop';
+  const transport = stu.transportSlabName
+    ? `${transportBase} (${stu.transportSlabName})`
     : transportBase;
+  const fullCityLine = [stu.city, stu.state, stu.pinCode].filter(Boolean).join(', ');
 
   const closeDrawer = () => {
     setIdCardOpen(false);
+    setReceiptPreview(null);
+    setPassbookOpen(false);
     setStudentDossierTab('overview');
     onClose?.();
   };
@@ -144,10 +177,10 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
 
             <div className="grid grid-cols-4 gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200/80">
               {[
-                { id: 'overview', label: 'Overview' },
-                { id: 'academics', label: 'Sessions' },
+                { id: 'overview', label: 'Personal' },
+                { id: 'academics', label: 'Parents & FY' },
                 { id: 'fees-lib', label: 'Fee & Lib' },
-                { id: 'health-bus', label: 'Bus & Med' }
+                { id: 'health-bus', label: 'Addr & Med' }
               ].map((tab) => (
                 <button
                   type="button"
@@ -169,11 +202,11 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
                     <span className="text-[10px] text-stone-500 font-semibold block">Gender</span>
-                    <span className="text-sm font-bold text-stone-900">{selectedStudent.gender || '—'}</span>
+                    <span className="text-sm font-bold text-stone-900">{stu.gender || '—'}</span>
                   </div>
                   <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
                     <span className="text-[10px] text-stone-500 font-semibold block">DOB</span>
-                    <span className="text-xs font-bold text-stone-900">{selectedStudent.dob || '—'}</span>
+                    <span className="text-xs font-bold text-stone-900">{stu.dob || '—'}</span>
                   </div>
                   <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
                     <span className="text-[10px] text-stone-500 font-semibold block">Fee Status</span>
@@ -187,71 +220,83 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
                   </div>
                 </div>
 
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between">
-                    <span className="text-stone-500">Parent / Guardian</span>
-                    <strong className="text-stone-900">{guardian}</strong>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between">
-                    <span className="text-stone-500 flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5" /> Guardian Contact
-                    </span>
-                    <strong className="text-stone-900">{selectedStudent.phone || '—'}</strong>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between">
-                    <span className="text-stone-500 flex items-center gap-1.5">
-                      <Bus className="w-3.5 h-3.5" /> Commute / Hostel
-                    </span>
-                    <strong className="text-stone-900">{transport}</strong>
-                  </div>
-                  {selectedStudent.apaarId && (
-                    <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between">
-                      <span className="text-stone-500">APAAR ID</span>
-                      <strong className="text-stone-900 font-mono">{selectedStudent.apaarId}</strong>
+                <div className="space-y-2 text-xs">
+                  {[
+                    ['Blood Group', stu.bloodGroup || 'Not Updated'],
+                    ['Nationality / Religion', [stu.nationality || 'Indian', stu.religion].filter(Boolean).join(' • ')],
+                    ['Mother Tongue', stu.motherTongue || 'Not Updated'],
+                    ['Aadhaar Last 4', stu.aadhaarLast4 ? `XXXX-XXXX-${stu.aadhaarLast4}` : 'Not Updated'],
+                    ['APAAR ID', stu.apaarId || 'Not Linked'],
+                    ['Registered Mobile', stu.phone || '—'],
+                    ['Alternate Mobile', stu.alternatePhone || '—'],
+                    ['Email', stu.email || 'Not Set'],
+                    ['Previous School', stu.previousSchool || '—'],
+                    ['Commute / Hostel', transport]
+                  ].map(([label, val]) => (
+                    <div key={label} className="p-3 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between gap-2">
+                      <span className="text-stone-500">{label}</span>
+                      <strong className="text-stone-900 text-right truncate">{val}</strong>
                     </div>
-                  )}
-                  {selectedStudent.address && (
-                    <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70">
-                      <span className="text-stone-500 block mb-0.5">Address</span>
-                      <strong className="text-stone-900">{selectedStudent.address}</strong>
-                    </div>
-                  )}
+                  ))}
                 </div>
               </div>
             )}
 
             {studentDossierTab === 'academics' && (
-              <div className="space-y-3 text-xs">
-                <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
-                  Financial Year Enrollment History
-                </span>
-                {enrollments.length === 0 ? (
-                  <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-stone-500">
-                    No enrollment history loaded.
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {enrollments.map((en) => (
-                      <div
-                        key={en._id}
-                        className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between"
-                      >
-                        <div>
-                          <div className="font-bold text-stone-900 flex items-center gap-1.5">
-                            <CalendarDays className="w-3.5 h-3.5 text-teal-700" />
-                            FY {en.financialYearId?.label || '—'}
-                          </div>
-                          <div className="text-[11px] text-stone-500 mt-0.5">
-                            {en.className} - Section {en.sectionName} (Roll #{en.rollNo})
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
-                          {en.status}
-                        </span>
+              <div className="space-y-4 text-xs">
+                <div className="space-y-2">
+                  <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
+                    Parents &amp; Guardian Details
+                  </span>
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      ['Primary Guardian', `${guardian}${stu.guardianRelation ? ` (${stu.guardianRelation})` : ''}`],
+                      ["Father's Name & Mobile", `${stu.fatherName || '—'}${stu.fatherPhone ? ` • ${stu.fatherPhone}` : ''}`],
+                      ["Father's Occupation", stu.fatherOccupation || '—'],
+                      ["Mother's Name & Mobile", `${stu.motherName || '—'}${stu.motherPhone ? ` • ${stu.motherPhone}` : ''}`],
+                      ["Mother's Occupation", stu.motherOccupation || '—'],
+                      ['Guardian / Registered Phone', `${stu.phone || '—'}${stu.alternatePhone ? ` / Alt: ${stu.alternatePhone}` : ''}`]
+                    ].map(([label, val]) => (
+                      <div key={label} className="p-3 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between gap-2">
+                        <span className="text-stone-500">{label}</span>
+                        <strong className="text-stone-900 text-right">{val}</strong>
                       </div>
                     ))}
                   </div>
-                )}
+                </div>
+
+                <div className="space-y-2">
+                  <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
+                    Financial Year Enrollment History
+                  </span>
+                  {enrollments.length === 0 ? (
+                    <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-stone-500">
+                      No enrollment history loaded.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {enrollments.map((en) => (
+                        <div
+                          key={en._id}
+                          className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between"
+                        >
+                          <div>
+                            <div className="font-bold text-stone-900 flex items-center gap-1.5">
+                              <CalendarDays className="w-3.5 h-3.5 text-teal-700" />
+                              FY {en.financialYearId?.label || '—'}
+                            </div>
+                            <div className="text-[11px] text-stone-500 mt-0.5">
+                              {en.className} - Section {en.sectionName} (Roll #{en.rollNo})
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                            {en.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -272,14 +317,10 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          const targetQuery = admNo || selectedStudent.name || '';
-                          navigate(`/fees-payroll?search=${encodeURIComponent(targetQuery)}&passbook=1`);
-                          closeDrawer();
-                        }}
+                        onClick={handleOpenPassbookModal}
                         className="px-2.5 py-1 rounded-lg bg-[#0F2A26] text-white text-[10px] font-bold hover:bg-[#163B36] cursor-pointer"
                       >
-                        View Passbook &rarr;
+                        Print Passbook
                       </button>
                     </div>
                   </div>
@@ -303,9 +344,19 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
                               {rc.paidAt ? new Date(rc.paidAt).toLocaleDateString('en-IN') : '—'}
                             </div>
                           </div>
-                          <strong className="text-teal-700 text-xs">
-                            ₹{Number(rc.netPaid || 0).toLocaleString('en-IN')}
-                          </strong>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <strong className="text-teal-700 text-xs">
+                              ₹{Number(rc.netPaid || 0).toLocaleString('en-IN')}
+                            </strong>
+                            <button
+                              type="button"
+                              onClick={() => setReceiptPreview(rc)}
+                              className="p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 cursor-pointer"
+                              title="Print Official Receipt"
+                            >
+                              <Printer className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -320,20 +371,50 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
 
             {studentDossierTab === 'health-bus' && (
               <div className="space-y-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                  <span className="text-[10px] font-bold uppercase text-stone-600 block">
+                    Residential Address &amp; Emergency Contact
+                  </span>
+                  <div>
+                    <span className="text-stone-500 block">Present Address</span>
+                    <strong className="text-stone-900">
+                      {[stu.address, fullCityLine].filter(Boolean).join(', ') || 'Not Updated'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-stone-500 block">Permanent Address</span>
+                    <strong className="text-stone-900">{stu.permanentAddress || 'Same / Not Updated'}</strong>
+                  </div>
+                  <div className="flex justify-between pt-1 border-t border-stone-200/70">
+                    <span className="text-stone-500">Emergency Contact</span>
+                    <strong className="text-stone-900">
+                      {stu.emergencyContactName || '—'} {stu.emergencyContactPhone ? `(${stu.emergencyContactPhone})` : ''}
+                    </strong>
+                  </div>
+                </div>
+
                 <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-1">
                   <span className="text-[10px] font-bold uppercase text-sky-800 block">
                     Transport / Hostel Allocation
                   </span>
                   <strong className="text-stone-900 block">{transport}</strong>
                 </div>
+
                 <div className="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-2">
                   <span className="text-[10px] font-bold uppercase text-rose-700 block">
-                    Health Profile
+                    Health &amp; Medical Profile
                   </span>
-                  <div className="flex justify-between">
-                    <span className="text-stone-600">Blood Group</span>
-                    <strong className="text-stone-900">{selectedStudent.bloodGroup || 'Not Updated'}</strong>
-                  </div>
+                  {[
+                    ['Blood Group', stu.bloodGroup || 'Not Updated'],
+                    ['Height / Weight', `${stu.heightCm || '—'} / ${stu.weightKg || '—'}`],
+                    ['Known Allergies', stu.allergies || 'None Recorded'],
+                    ['Medical Notes', stu.medicalConditions || 'None Recorded']
+                  ].map(([label, val]) => (
+                    <div key={label} className="flex justify-between gap-2">
+                      <span className="text-stone-600">{label}</span>
+                      <strong className="text-stone-900 text-right">{val}</strong>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -489,6 +570,47 @@ export function ScholarDossierDrawer({ selectedStudent, onClose }) {
             </div>
           </div>
         )}
+
+        <FeeReceiptModal
+          receipt={receiptPreview}
+          schoolProfile={schoolProfile}
+          yearLabel={selectedYear?.label}
+          onClose={() => setReceiptPreview(null)}
+        />
+
+        <FeePassbookModal
+          open={passbookOpen}
+          studentInfo={{
+            name: stu.name,
+            admissionNo: admNo,
+            classLabel,
+            rollNo: roll,
+            guardianName: guardian,
+            phone: stu.phone,
+            transportMode: stu.transportMode,
+            category: stu.category
+          }}
+          summary={
+            ledgerSummary || {
+              billingCycle: 'Quarterly',
+              netAnnual: receipts.reduce((s, r) => s + Number(r.baseAmount || 0), 0),
+              classAnnual: receipts.reduce((s, r) => s + Number(r.baseAmount || 0), 0),
+              transportAnnual: 0,
+              concessionAnnual: 0,
+              paidTotal: receipts.reduce((s, r) => s + Number(r.netPaid || 0), 0),
+              balanceDue: 0,
+              periods: [],
+              paidPeriods: [],
+              feeStatus
+            }
+          }
+          receipts={receipts}
+          schoolProfile={schoolProfile}
+          selectedYear={selectedYear}
+          loading={receiptsLoading}
+          onClose={() => setPassbookOpen(false)}
+          onViewReceipt={(rc) => setReceiptPreview(rc)}
+        />
       </div>
     </AnimatePresence>
   );

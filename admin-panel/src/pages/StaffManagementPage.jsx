@@ -24,14 +24,13 @@ import {
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80';
 
-export function StaffManagementPage({ initialTab = 'directory' }) {
+export function StaffManagementPage({ initialTab = 'directory', onSelectTeacher }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { showAlert, confirmAction } = useAlertConfirm();
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [issuedCredentialSlip, setIssuedCredentialSlip] = useState(null);
-  const [selectedStaff, setSelectedStaff] = useState(null);
   const [showPassword, setShowPassword] = useState(true);
 
   // Server-Side Paginated Staff Directory State
@@ -687,8 +686,9 @@ export function StaffManagementPage({ initialTab = 'directory' }) {
                               {staff.isActive ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5 text-teal-700" />}
                             </button>
                             <button
-                              onClick={() => setSelectedStaff(staff)}
-                              className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-[#0F2A26] text-teal-800 hover:text-white font-semibold inline-flex items-center gap-1"
+                              type="button"
+                              onClick={() => onSelectTeacher?.(staff)}
+                              className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-[#0F2A26] text-teal-800 hover:text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" /> View
                             </button>
@@ -1351,41 +1351,6 @@ export function StaffManagementPage({ initialTab = 'directory' }) {
               </button>
             </div>
           </form>
-        </div>
-      )}
-
-      {/* STAFF 360 DOSSIER MODAL (Includes self-updated details!) */}
-      {selectedStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/45 backdrop-blur-xs">
-          <div className="bg-white rounded-[28px] border border-stone-200 shadow-2xl max-w-lg w-full p-6 space-y-4 text-xs max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <span className="font-bold uppercase tracking-wider text-teal-700">Staff 360° Profile &amp; Self-Added Details</span>
-              <button onClick={() => setSelectedStaff(null)} className="px-3 py-1 rounded-lg bg-stone-100 font-bold">Close</button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <img src={selectedStaff.avatar || DEFAULT_AVATAR} alt={selectedStaff.name} className="w-14 h-14 rounded-2xl object-cover border" />
-              <div>
-                <h3 className="text-base font-display font-extrabold text-stone-900">{selectedStaff.name}</h3>
-                <p className="text-stone-500">{selectedStaff.empCode} • {selectedStaff.designation || selectedStaff.subject}</p>
-                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
-                  {(ROLE_CATALOG_MAP[selectedStaff.role] || {}).panelName || selectedStaff.role}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 bg-stone-50 p-4 rounded-2xl border border-stone-200/70">
-              <div><span className="text-stone-400 block">Email</span><strong>{selectedStaff.email}</strong></div>
-              <div><span className="text-stone-400 block">Phone</span><strong>{selectedStaff.phone}</strong></div>
-              <div><span className="text-stone-400 block">Department</span><strong>{selectedStaff.dept}</strong></div>
-              <div><span className="text-stone-400 block">Salary</span><strong>{selectedStaff.salaryGross}</strong></div>
-              <div><span className="text-stone-400 block">Police / POCSO</span><strong>{selectedStaff.policeVerified} / {selectedStaff.pocso}</strong></div>
-              <div><span className="text-stone-400 block">Blood Group</span><strong>{selectedStaff.bloodGroup || 'Not added yet'}</strong></div>
-              <div><span className="text-stone-400 block">Emergency Contact</span><strong>{selectedStaff.emergencyContact || 'Not added yet'}</strong></div>
-              <div><span className="text-stone-400 block">PAN / Bank Last 4</span><strong>{selectedStaff.panNumber || '—'} / {selectedStaff.bankLast4 || '—'}</strong></div>
-              <div className="col-span-2"><span className="text-stone-400 block">Address</span><strong>{selectedStaff.address || 'Staff has not updated address yet'}</strong></div>
-            </div>
-          </div>
         </div>
       )}
     </div>

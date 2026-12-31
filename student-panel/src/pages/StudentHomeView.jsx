@@ -1,26 +1,71 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight, Award, BadgeCheck, Bell, BookOpen, CalendarDays,
   CreditCard, FileCheck2, IndianRupee, Sparkles
 } from 'lucide-react';
+import { useStudentPortal } from '../context/StudentPortalContext';
+import { fetchStudentAcademics, fetchStudentFees, fetchStudentNotices } from '../services/studentPortalApi';
+
+const TAB_TO_PATH = {
+  home: '/',
+  notices: '/notices',
+  timetable: '/timetable',
+  attendance: '/attendance',
+  homework: '/homework',
+  lms: '/lms',
+  exams: '/exams',
+  library: '/library',
+  fees: '/fees',
+  leave: '/leave',
+  transport: '/transport',
+  certificates: '/id-card',
+  clubs: '/clubs'
+};
 
 function formatInr(val) {
   return `₹${Number(val || 0).toLocaleString('en-IN')}`;
 }
 
-export function StudentHomeView({
-  student,
-  schoolProfile,
-  currentYear,
-  enrollment,
-  classTeacherName,
-  feeSummary,
-  academicsData,
-  notices = [],
-  totalNotices = 0,
-  onNavigate
-}) {
+export function StudentHomeView() {
+  const navigate = useNavigate();
+  const {
+    auth,
+    selectedYearId,
+    student,
+    schoolProfile,
+    currentYear,
+    enrollment,
+    classTeacherName: ctxClassTeacher
+  } = useStudentPortal();
+
+  const [academicsData, setAcademicsData] = useState(null);
+  const [feesData, setFeesData] = useState(null);
+  const [notices, setNotices] = useState([]);
+  const [totalNotices, setTotalNotices] = useState(0);
+
+  useEffect(() => {
+    if (!auth?.token) return;
+    fetchStudentAcademics(selectedYearId)
+      .then((data) => setAcademicsData(data))
+      .catch(() => {});
+
+    fetchStudentFees(selectedYearId)
+      .then((data) => setFeesData(data))
+      .catch(() => setFeesData(null));
+
+    fetchStudentNotices({ page: 1, limit: 8, category: 'All' })
+      .then((res) => {
+        setNotices(res.data || []);
+        setTotalNotices(res.pagination?.total || (res.data || []).length);
+      })
+      .catch(() => {});
+  }, [auth?.token, selectedYearId]);
+
+  const classTeacherName = ctxClassTeacher || academicsData?.classTeacherName || '';
+  const feeSummary = feesData?.summary;
+  const onNavigate = (tab) => navigate(TAB_TO_PATH[tab] || '/');
   const slots = academicsData?.slots || [];
   const entries = academicsData?.entries || [];
   const holidays = academicsData?.holidays || [];

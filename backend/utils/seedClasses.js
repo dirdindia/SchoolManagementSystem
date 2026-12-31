@@ -1,6 +1,6 @@
-const { SchoolClass } = require('../models/SchoolClass');
-const { Subject } = require('../models/Subject');
-const { AcademicMeta } = require('../models/AcademicMeta');
+const { SchoolClass } = require('../models/academics/SchoolClass');
+const { Subject } = require('../models/academics/Subject');
+const { AcademicMeta } = require('../models/academics/AcademicMeta');
 
 const DEFAULT_CLASSES = [
   {

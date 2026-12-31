@@ -1,85 +1,55 @@
-import React, { useState } from 'react';
-import { BookOpen, CheckCircle2, Clock, Printer, Receipt, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  BookOpen, Building2, CheckCircle2, Clock, CreditCard, Lock, Printer, Receipt, ShieldCheck, Smartphone, X
+} from 'lucide-react';
+import { useStudentPortal } from '../context/StudentPortalContext';
+import { FeeReceiptModal } from '../components/FeeReceiptModal';
+import { FeePassbookModal, buildPassbookEntries } from '../components/FeePassbookModal';
+import {
+  createStudentFeeOrder,
+  fetchStudentFees,
+  verifyStudentFeePayment
+} from '../services/studentPortalApi';
 
 function formatInr(val) {
   return `₹${Number(val || 0).toLocaleString('en-IN')}`;
 }
 
-function buildPassbookEntries(summary, receipts = [], currentYear = null, enrollment = null) {
-  if (!summary) return [];
-  const entries = [];
-  let runningBalance = Number(summary.netAnnual || 0);
-
-  const breakdown = [
-    `Class Fee ${formatInr(summary.classAnnual)}`,
-    summary.transportAnnual > 0 ? `Transport +${formatInr(summary.transportAnnual)}` : null,
-    summary.concessionAnnual > 0 ? `Concession -${formatInr(summary.concessionAnnual)}` : null
-  ]
-    .filter(Boolean)
-    .join(' • ');
-
-  entries.push({
-    key: 'fy-opening',
-    dateLabel: currentYear?.startDate
-      ? new Date(currentYear.startDate).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric'
-        })
-      : `FY ${currentYear?.label || ''}`,
-    refNo: 'FY-DEMAND',
-    title: `Annual Fee Assessment (${summary.billingCycle || 'Quarterly'})`,
-    subtext: `${enrollment ? `${enrollment.className}-${enrollment.sectionName} • ` : ''}${breakdown}`,
-    debit: Number(summary.netAnnual || 0),
-    credit: 0,
-    balance: runningBalance,
-    receipt: null
-  });
-
-  const chronological = [...receipts].sort(
-    (a, b) => new Date(a.paidAt || a.createdAt) - new Date(b.paidAt || b.createdAt)
-  );
-
-  for (const rc of chronological) {
-    const lateFee = Number(rc.lateFee || 0);
-    const extraDiscount = Number(rc.extraDiscount || 0);
-    const netPaid = Number(rc.netPaid || 0);
-    runningBalance = Math.max(0, runningBalance + lateFee - (netPaid + extraDiscount));
-
-    entries.push({
-      key: rc._id,
-      dateLabel: rc.paidAt
-        ? new Date(rc.paidAt).toLocaleString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-          })
-        : '—',
-      refNo: rc.receiptNo,
-      title: `Fee Paid — ${(rc.periodLabels || []).join(', ')}`,
-      subtext: [
-        rc.paymentMode,
-        rc.transactionRef ? `Ref: ${rc.transactionRef}` : null,
-        `Collected by ${rc.collectedByName || 'Accounts'}`,
-        lateFee > 0 ? `Late +${formatInr(lateFee)}` : null,
-        extraDiscount > 0 ? `Disc -${formatInr(extraDiscount)}` : null
-      ]
-        .filter(Boolean)
-        .join(' • '),
-      debit: lateFee,
-      credit: netPaid,
-      balance: runningBalance,
-      receipt: rc
-    });
-  }
-
-  return entries;
-}
-
-export function StudentFeesView({ feesData, loading, currentYear, enrollment, student, schoolProfile }) {
+export function StudentFeesView() {
+  const { auth, selectedYearId, currentYear, enrollment, student, schoolProfile, notify } = useStudentPortal();
+  const [feesData, setFeesData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [receiptPreview, setReceiptPreview] = useState(null);
+  const [passbookOpen, setPassbookOpen] = useState(false);
+
+  const [selectedPeriods, setSelectedPeriods] = useState([]);
+  const [creatingOrder, setCreatingOrder] = useState(false);
+  const [checkoutOrder, setCheckoutOrder] = useState(null);
+  const [paymentMode, setPaymentMode] = useState('UPI');
+  const [upiId, setUpiId] = useState('parent@okaxis');
+  const [cardLast4, setCardLast4] = useState('4242');
+  const [cardHolder, setCardHolder] = useState('');
+  const [bankName, setBankName] = useState('State Bank of India');
+  const [payingNow, setPayingNow] = useState(false);
+
+  const loadFees = async () => {
+    if (!auth?.token) return;
+    setLoading(true);
+    try {
+      const data = await fetchStudentFees(selectedYearId);
+      setFeesData(data);
+      const pending = data?.summary?.pendingPeriods || [];
+      setSelectedPeriods(pending.length > 0 ? [pending[0]] : []);
+    } catch {
+      setFeesData(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadFees();
+  }, [auth?.token, selectedYearId]);
 
   if (loading) {
     return (
@@ -91,6 +61,7 @@ export function StudentFeesView({ feesData, loading, currentYear, enrollment, st
 
   const summary = feesData?.summary;
   const receipts = feesData?.receipts || [];
+  const gateway = feesData?.gateway || { providerName: 'School ERP Online Checkout', mode: 'sandbox' };
 
   if (!summary) {
     return (
@@ -104,7 +75,77 @@ export function StudentFeesView({ feesData, loading, currentYear, enrollment, st
     );
   }
 
-  const entries = buildPassbookEntries(summary, receipts, currentYear, enrollment);
+  const entries = buildPassbookEntries(summary, receipts, currentYear, {
+    classLabel: enrollment ? `${enrollment.className}-${enrollment.sectionName}` : '',
+    transportMode: student?.transportMode,
+    category: student?.category
+  });
+  const pendingPeriods = summary.pendingPeriods || [];
+  const payableAmount =
+    selectedPeriods.length === 0
+      ? 0
+      : selectedPeriods.length === pendingPeriods.length
+      ? summary.balanceDue
+      : Math.min(summary.balanceDue, summary.installmentAmount * selectedPeriods.length);
+
+  const togglePeriod = (period) => {
+    setSelectedPeriods((prev) =>
+      prev.includes(period) ? prev.filter((p) => p !== period) : [...prev, period]
+    );
+  };
+
+  const handleStartCheckout = async () => {
+    if (!selectedPeriods.length) {
+      notify('Please select at least one pending installment to pay.');
+      return;
+    }
+    setCreatingOrder(true);
+    try {
+      const order = await createStudentFeeOrder({
+        financialYearId: currentYear._id,
+        periodLabels: selectedPeriods
+      });
+      setCheckoutOrder(order);
+    } catch (err) {
+      notify(err.message || 'Unable to initiate online checkout.');
+    } finally {
+      setCreatingOrder(false);
+    }
+  };
+
+  const handleConfirmGatewayPayment = async (e) => {
+    e.preventDefault();
+    if (!checkoutOrder) return;
+
+    const detailsLabel =
+      paymentMode === 'UPI'
+        ? upiId.trim() || 'UPI QR'
+        : paymentMode === 'Card'
+        ? `Card •••• ${(cardLast4 || '4242').slice(-4)}`
+        : bankName;
+
+    setPayingNow(true);
+    try {
+      const res = await verifyStudentFeePayment({
+        financialYearId: checkoutOrder.financialYearId,
+        periodLabels: checkoutOrder.periodLabels,
+        orderId: checkoutOrder.orderId,
+        orderToken: checkoutOrder.orderToken,
+        paymentMode,
+        paymentDetailsLabel: detailsLabel
+      });
+      notify(res.message || 'Fee payment successful!');
+      setCheckoutOrder(null);
+      await loadFees();
+      if (res.data?.receipt) {
+        setReceiptPreview(res.data.receipt);
+      }
+    } catch (err) {
+      notify(err.message || 'Payment verification failed.');
+    } finally {
+      setPayingNow(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -159,34 +200,86 @@ export function StudentFeesView({ feesData, loading, currentYear, enrollment, st
         </div>
       </div>
 
-      {/* Period Status Chips */}
-      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+      {/* Period Breakdown & Online Checkout Bar */}
+      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-display font-bold text-slate-900">
-            Installment Breakdown (FY {currentYear?.label})
-          </h3>
+          <div>
+            <h3 className="text-sm font-display font-bold text-slate-900">
+              Installment Breakdown &amp; Online Fee Pay (FY {currentYear?.label})
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Select pending installment(s) to pay securely via {gateway.providerName}
+            </p>
+          </div>
           <span className="text-xs text-slate-500">
             Per Installment: <strong>{formatInr(summary.installmentAmount)}</strong>
           </span>
         </div>
+
         <div className="flex flex-wrap gap-2">
           {(summary.periods || []).map((period) => {
             const isPaid = (summary.paidPeriods || []).includes(period);
+            const isSelected = selectedPeriods.includes(period);
+            if (isPaid) {
+              return (
+                <span
+                  key={period}
+                  className="px-3 py-2 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border-emerald-200"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {period} (Paid)
+                </span>
+              );
+            }
             return (
-              <span
+              <button
+                type="button"
                 key={period}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 ${
-                  isPaid
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                onClick={() => togglePeriod(period)}
+                className={`px-3 py-2 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#0F2A26] text-white border-[#0F2A26] shadow-xs'
+                    : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
                 }`}
               >
-                {isPaid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+                <Clock className="w-3.5 h-3.5" />
                 {period}
-              </span>
+              </button>
             );
           })}
         </div>
+
+        {pendingPeriods.length > 0 && (
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedPeriods([...pendingPeriods])}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+              >
+                Select All Due ({pendingPeriods.length})
+              </button>
+              <span className="text-slate-600">
+                Selected: <strong>{selectedPeriods.length}</strong> &bull; Payable:{' '}
+                <strong className="text-emerald-700 text-sm">{formatInr(payableAmount)}</strong>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={creatingOrder || payableAmount <= 0 || currentYear?.isLocked}
+              onClick={handleStartCheckout}
+              className="px-5 py-2.5 rounded-xl bg-[#0F2A26] hover:bg-[#163B36] text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-sm"
+            >
+              <CreditCard className="w-4 h-4 text-teal-300" />
+              {currentYear?.isLocked
+                ? 'FY Locked'
+                : creatingOrder
+                ? 'Creating Order...'
+                : `Pay Online (${formatInr(payableAmount)})`}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Date-Wise Fee Passbook */}
@@ -203,7 +296,7 @@ export function StudentFeesView({ feesData, loading, currentYear, enrollment, st
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setPassbookOpen(true)}
             className="px-3.5 py-2 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" /> Print Passbook
@@ -259,92 +352,190 @@ export function StudentFeesView({ feesData, loading, currentYear, enrollment, st
         </table>
       </div>
 
-      {/* Receipt Preview Modal */}
-      {receiptPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-4 bg-cyan-900 text-white flex items-center justify-between">
+      {/* Online Payment Gateway Checkout Modal */}
+      {checkoutOrder && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleConfirmGatewayPayment}
+            className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden text-xs"
+          >
+            <div className="px-5 py-4 bg-[#0F2A26] text-white flex items-center justify-between">
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-cyan-200 font-bold">
-                  {schoolProfile?.name || 'School Fee Receipt'}
+                <div className="text-[10px] uppercase tracking-wider text-teal-300 font-bold">
+                  {checkoutOrder.providerName}
                 </div>
                 <h4 className="text-sm font-display font-extrabold">
-                  Receipt #{receiptPreview.receiptNo}
+                  Order #{checkoutOrder.orderId}
                 </h4>
               </div>
               <button
                 type="button"
-                onClick={() => setReceiptPreview(null)}
+                onClick={() => setCheckoutOrder(null)}
                 className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-2.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Student</span>
-                <strong className="text-slate-900">
-                  {receiptPreview.studentName} ({receiptPreview.admissionNo})
-                </strong>
+            <div className="p-5 space-y-4">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Student</span>
+                  <strong className="text-slate-900">
+                    {student?.name} ({student?.admissionNo})
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Installments</span>
+                  <strong className="text-teal-800">{checkoutOrder.periodLabels.join(', ')}</strong>
+                </div>
+                <div className="flex justify-between pt-1.5 border-t border-slate-200 text-sm">
+                  <span className="font-bold text-slate-800">Payable Amount</span>
+                  <strong className="font-display font-extrabold text-emerald-700">
+                    {formatInr(checkoutOrder.amount)}
+                  </strong>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Class</span>
-                <strong className="text-slate-900">
-                  {receiptPreview.className}-{receiptPreview.sectionName}
-                </strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Date</span>
-                <span>
-                  {receiptPreview.paidAt
-                    ? new Date(receiptPreview.paidAt).toLocaleString('en-IN')
-                    : '—'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Periods Paid</span>
-                <strong className="text-cyan-800">{(receiptPreview.periodLabels || []).join(', ')}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Base / Late / Discount</span>
-                <span>
-                  {formatInr(receiptPreview.baseAmount)} / +{formatInr(receiptPreview.lateFee)} / -
-                  {formatInr(receiptPreview.extraDiscount)}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-slate-200 text-sm">
-                <span className="font-bold text-slate-900">Total Paid ({receiptPreview.paymentMode})</span>
-                <strong className="font-display font-extrabold text-emerald-700">
-                  {formatInr(receiptPreview.netPaid)}
-                </strong>
-              </div>
-              {receiptPreview.transactionRef && (
-                <div className="flex justify-between text-[11px] text-slate-500">
-                  <span>Transaction Ref</span>
-                  <span className="font-mono">{receiptPreview.transactionRef}</span>
+
+              {checkoutOrder.mode === 'sandbox' && (
+                <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>
+                    Test Checkout Mode active. Configure live Razorpay/Cashfree keys to switch to live banking.
+                  </span>
                 </div>
               )}
-              <div className="pt-3 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-cyan-800 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" /> Print Receipt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReceiptPreview(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600 cursor-pointer"
-                >
-                  Close
-                </button>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-2">Choose Payment Method</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'UPI', label: 'UPI / QR', icon: Smartphone },
+                    { id: 'Card', label: 'Debit/Credit', icon: CreditCard },
+                    { id: 'NetBanking', label: 'NetBanking', icon: Building2 }
+                  ].map((m) => {
+                    const Icon = m.icon;
+                    const active = paymentMode === m.id;
+                    return (
+                      <button
+                        type="button"
+                        key={m.id}
+                        onClick={() => setPaymentMode(m.id)}
+                        className={`py-2.5 px-2 rounded-xl border font-bold inline-flex flex-col items-center gap-1 cursor-pointer ${
+                          active
+                            ? 'bg-teal-50 text-teal-900 border-teal-500'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {paymentMode === 'UPI' && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">UPI ID / VPA</label>
+                  <input
+                    type="text"
+                    required
+                    value={upiId}
+                    onChange={(e) => setUpiId(e.target.value)}
+                    placeholder="name@okaxis / mobile@upi"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                  />
+                </div>
+              )}
+
+              {paymentMode === 'Card' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Cardholder Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={cardHolder}
+                      onChange={(e) => setCardHolder(e.target.value)}
+                      placeholder={student?.guardianName || 'Guardian Name'}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Test Card Last 4</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={4}
+                      value={cardLast4}
+                      onChange={(e) => setCardLast4(e.target.value)}
+                      placeholder="4242"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {paymentMode === 'NetBanking' && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Select Bank</label>
+                  <select
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                  >
+                    {['State Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Punjab National Bank'].map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={payingNow}
+                className="w-full py-3 rounded-xl bg-[#0F2A26] hover:bg-[#163B36] text-white font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5 text-teal-300" />
+                {payingNow
+                  ? 'Verifying & Issuing Receipt...'
+                  : `Confirm & Pay ${formatInr(checkoutOrder.amount)}`}
+              </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
+
+      {/* Official Printable Fee Receipt */}
+      <FeeReceiptModal
+        receipt={receiptPreview}
+        schoolProfile={schoolProfile}
+        yearLabel={currentYear?.label}
+        onClose={() => setReceiptPreview(null)}
+      />
+
+      {/* Official Printable Fee Passbook */}
+      <FeePassbookModal
+        open={passbookOpen}
+        studentInfo={{
+          name: student?.name,
+          admissionNo: student?.admissionNo,
+          classLabel: enrollment ? `${enrollment.className}-${enrollment.sectionName}` : '—',
+          rollNo: enrollment?.rollNo,
+          guardianName: student?.guardianName,
+          phone: student?.phone,
+          transportMode: student?.transportMode,
+          category: student?.category
+        }}
+        summary={summary}
+        receipts={receipts}
+        schoolProfile={schoolProfile}
+        selectedYear={currentYear}
+        loading={loading}
+        onClose={() => setPassbookOpen(false)}
+        onViewReceipt={(rc) => setReceiptPreview(rc)}
+      />
     </div>
   );
 }

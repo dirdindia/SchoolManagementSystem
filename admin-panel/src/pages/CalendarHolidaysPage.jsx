@@ -4,11 +4,13 @@ import {
   CheckCircle2,
   Edit3,
   Lock,
+  Copy,
   Plus,
   Trash2,
   Unlock,
   X
 } from 'lucide-react';
+import YearEndRolloverModal from '../components/YearEndRolloverModal';
 import { useAlertConfirm } from '../context/AlertConfirmContext';
 import { useFinancialYear } from '../context/FinancialYearContext';
 import {
@@ -61,11 +63,12 @@ export function CalendarHolidaysPage() {
   });
   const [addingHoliday, setAddingHoliday] = useState(false);
 
-  // Create / Edit FY Modal state
+  // Create / Edit FY & Rollover Modal state
   const [fyModalOpen, setFyModalOpen] = useState(false);
   const [editingFy, setEditingFy] = useState(null);
   const [fyForm, setFyForm] = useState(getDefaultFyForm);
   const [savingFy, setSavingFy] = useState(false);
+  const [rolloverModalOpen, setRolloverModalOpen] = useState(false);
 
   async function loadHolidays(fyId, category = holidayFilter) {
     if (!fyId) {
@@ -308,14 +311,24 @@ export function CalendarHolidaysPage() {
               Create sessions (e.g. 2026-27), set the active working year, or lock completed years to protect old records.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={openCreateFyModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F2A26] hover:bg-[#163B36] text-white text-xs font-bold shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Create Financial Year
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setRolloverModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold shrink-0 cursor-pointer"
+            >
+              <Copy className="w-4 h-4" />
+              Clone / Rollover FY Setup
+            </button>
+            <button
+              type="button"
+              onClick={openCreateFyModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F2A26] hover:bg-[#163B36] text-white text-xs font-bold shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Create Financial Year
+            </button>
+          </div>
         </div>
 
         {fyLoading ? (
@@ -699,6 +712,13 @@ export function CalendarHolidaysPage() {
           </div>
         </div>
       )}
+
+      <YearEndRolloverModal
+        open={rolloverModalOpen}
+        onClose={() => setRolloverModalOpen(false)}
+        initialTab="clone"
+        onCompleted={() => refreshFinancialYears(selectedYearId)}
+      />
     </div>
   );
 }

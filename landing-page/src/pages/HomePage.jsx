@@ -82,11 +82,15 @@ export const HomePage = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {academicPrograms.map((prog) => (
+            {academicPrograms.map((prog, idx) => (
               <motion.div
                 key={prog.id}
-                whileHover={{ y: -6 }}
-                className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:border-indigo-300 flex flex-col justify-between transition-all"
+                initial={{ opacity: 0, y: 28, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ delay: idx * 0.08, duration: 0.45 }}
+                whileHover={{ y: -8, scale: 1.02 }}
+                className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-2xl hover:shadow-indigo-500/15 hover:border-indigo-300 flex flex-col justify-between transition-all group"
               >
                 <div>
                   <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 mb-4 inline-block">
@@ -122,7 +126,13 @@ export const HomePage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
             {/* Left: Latest Announcements */}
-            <div className="lg:col-span-7 bg-white p-8 rounded-3xl border border-slate-200 shadow-md">
+            <motion.div
+              initial={{ opacity: 0, x: -24 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5 }}
+              className="lg:col-span-7 bg-white p-8 rounded-3xl border border-slate-200 shadow-md"
+            >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <Bell className="w-4 h-4 text-indigo-600" />
@@ -153,10 +163,16 @@ export const HomePage = () => {
                   ))
                 )}
               </div>
-            </div>
+            </motion.div>
 
             {/* Right: 3D Campus Tour Teaser */}
-            <div className="lg:col-span-5 bg-white p-8 rounded-3xl border border-slate-200 shadow-md flex flex-col justify-between">
+            <motion.div
+              initial={{ opacity: 0, x: 24 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5 }}
+              className="lg:col-span-5 bg-white p-8 rounded-3xl border border-slate-200 shadow-md flex flex-col justify-between"
+            >
               <div>
                 <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 mb-2">
                   <Compass className="w-4 h-4" />
@@ -172,7 +188,7 @@ export const HomePage = () => {
                   <img
                     src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=600&q=80"
                     alt="Campus Virtual Tour"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover animate-ken-burns group-hover:scale-110 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-slate-950/20 flex items-center justify-center">
                     <span className="px-3 py-1 rounded-full bg-white/95 text-xs font-bold text-slate-900 shadow-md">
@@ -189,7 +205,7 @@ export const HomePage = () => {
                 <span>Launch Interactive Campus Tour</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-            </div>
+            </motion.div>
 
           </div>
         </div>
@@ -210,7 +226,7 @@ export const HomePage = () => {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button
               onClick={() => setIsAdmissionModalOpen(true)}
-              className="px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 text-white font-bold text-sm shadow-xl shadow-indigo-600/25 hover:bg-indigo-700 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              className="relative overflow-hidden btn-shimmer px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 text-white font-bold text-sm shadow-xl shadow-indigo-600/25 hover:bg-indigo-700 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
             >
               <span>Apply Online for Admission</span>
               <ArrowRight className="w-4 h-4" />

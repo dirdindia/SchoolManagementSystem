@@ -1,4 +1,4 @@
-const { JobOpening } = require('../models/JobOpening');
+const { JobOpening } = require('../models/staff/JobOpening');
 
 const DEFAULT_OPENINGS = [
   {

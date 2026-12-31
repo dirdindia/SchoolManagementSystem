@@ -68,9 +68,9 @@ export function App() {
               <Route path="/all-panels" element={<AllPanelsExplorerPage />} />
               <Route path="/new-admission" element={<NewAdmissionPage />} />
               <Route path="/students" element={<AllStudentsPage onSelectStudent={setSelectedStudent} />} />
-              <Route path="/staff" element={<StaffManagementPage />} />
-              <Route path="/onboard-teacher" element={<StaffManagementPage initialTab="hire" />} />
-              <Route path="/teachers" element={<StaffManagementPage initialTab="directory" />} />
+              <Route path="/staff" element={<StaffManagementPage onSelectTeacher={setSelectedTeacher} />} />
+              <Route path="/onboard-teacher" element={<StaffManagementPage initialTab="hire" onSelectTeacher={setSelectedTeacher} />} />
+              <Route path="/teachers" element={<StaffManagementPage initialTab="directory" onSelectTeacher={setSelectedTeacher} />} />
               <Route
                 path="/my-profile"
                 element={

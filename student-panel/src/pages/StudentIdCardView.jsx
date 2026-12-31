@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BadgeCheck, KeyRound, Printer } from 'lucide-react';
+import { useStudentPortal } from '../context/StudentPortalContext';
 import { changeStudentPassword } from '../services/studentPortalApi';
 
 function getInitials(name = '') {
@@ -14,7 +15,8 @@ function getInitials(name = '') {
   );
 }
 
-export function StudentIdCardView({ student, enrollment, currentYear, schoolProfile, onNotify }) {
+export function StudentIdCardView() {
+  const { student, enrollment, currentYear, schoolProfile, notify: onNotify } = useStudentPortal();
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [saving, setSaving] = useState(false);
 

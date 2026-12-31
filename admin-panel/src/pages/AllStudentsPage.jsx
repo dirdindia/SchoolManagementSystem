@@ -11,11 +11,13 @@ import {
   List,
   Lock,
   Search,
+  ArrowRightLeft,
   Trash2,
   UserPlus,
   Users,
   X
 } from 'lucide-react';
+import YearEndRolloverModal from '../components/YearEndRolloverModal';
 import { useAlertConfirm } from '../context/AlertConfirmContext';
 import { useFinancialYear } from '../context/FinancialYearContext';
 import { fetchAcademicOverview } from '../services/classesApi';
@@ -75,9 +77,10 @@ export function AllStudentsPage({ onSelectStudent }) {
   const [page, setPage] = useState(1);
   const [studentViewMode, setStudentViewMode] = useState('table');
 
-  // Edit modal
+  // Edit & Rollover modals
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
+  const [rolloverModalOpen, setRolloverModalOpen] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -282,6 +285,14 @@ export function AllStudentsPage({ onSelectStudent }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRolloverModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold cursor-pointer"
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+              Promote / FY Rollover
+            </button>
             <form onSubmit={handleSearchSubmit} className="relative flex items-center">
               <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3" />
               <input
@@ -756,6 +767,13 @@ export function AllStudentsPage({ onSelectStudent }) {
           </div>
         </div>
       )}
+
+      <YearEndRolloverModal
+        open={rolloverModalOpen}
+        onClose={() => setRolloverModalOpen(false)}
+        initialTab="promote"
+        onCompleted={loadStudents}
+      />
     </div>
   );
 }

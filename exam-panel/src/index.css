@@ -4,90 +4,58 @@
 
 @layer base {
   :root {
-    --primary: 79, 70, 229;
-    --accent: 16, 185, 129;
-    --gold: 245, 158, 11;
-  }
-  
-  html {
-    scroll-behavior: smooth;
+    --primary: 13, 148, 136;
+    --obsidian: 15, 23, 22;
+    --coral: 234, 88, 12;
   }
 
-  /* Custom Modern Light Scrollbar */
+  html {
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #f1f5f9;
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #d6d3cd;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: #a8a29e;
   }
 }
 
-/* Light Theme Glassmorphism & High-End Effects */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+.bento-card {
+  background: #ffffff;
+  border: 1px solid rgba(28, 25, 23, 0.08);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.03), 0 12px 28px -14px rgba(28, 25, 23, 0.08);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-.glass-card {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.03);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+.bento-card:hover {
+  border-color: rgba(13, 148, 136, 0.28);
+  box-shadow: 0 4px 10px rgba(28, 25, 23, 0.04), 0 18px 34px -14px rgba(13, 148, 136, 0.14);
 }
 
-.glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.4);
-  box-shadow: 0 20px 35px -10px rgba(99, 102, 241, 0.12), 0 10px 10px -5px rgba(99, 102, 241, 0.04);
+.studio-dot-grid {
+  background-image: radial-gradient(rgba(28, 25, 23, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-.glass-card-gold:hover {
-  border-color: rgba(245, 158, 11, 0.4);
-  box-shadow: 0 20px 35px -10px rgba(245, 158, 11, 0.12);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.text-gradient {
-  background: linear-gradient(135deg, #0f172a 0%, #334155 60%, #475569 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.text-gradient-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 50%, #4338ca 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.text-gradient-gold {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 60%, #92400e 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.glow-ambient {
-  position: absolute;
-  filter: blur(90px);
-  pointer-events: none;
-  z-index: 0;
-  border-radius: 9999px;
-  opacity: 0.45;
-}
-
-/* Perspective Grid for Light Mode */
-.perspective-grid {
-  background-image: 
-    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
-  background-size: 40px 40px;
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
 }

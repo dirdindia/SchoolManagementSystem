@@ -13,6 +13,15 @@ import { testimonials } from '../data/mockData';
 
 export const TestimonialsSection = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  React.useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev === testimonials.length - 1 ? 0 : prev + 1));
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [paused]);
 
   const prevSlide = () => {
     setCurrentIndex((prev) => (prev === 0 ? testimonials.length - 1 : prev - 1));
@@ -50,7 +59,11 @@ export const TestimonialsSection = () => {
         </div>
 
         {/* 3D Testimonial Spotlight Card */}
-        <div className="max-w-4xl mx-auto relative">
+        <div
+          className="max-w-4xl mx-auto relative"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={currentIndex}

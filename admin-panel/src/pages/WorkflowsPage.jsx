@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Edit3,
   GitBranch,
   PlugZap,
@@ -23,16 +25,96 @@ import {
 } from '../services/workflowsApi';
 
 const APPROVAL_CATEGORIES = ['Finance', 'Academic', 'HR & Leave', 'Compliance'];
+const WORKFLOW_VERIFIER_OPTIONS = [
+  'HR Manager',
+  'Accountant (Fee Desk)',
+  'Librarian + Fee + Transport + Lab NOC',
+  'Academic Coordinator',
+  'Reception / Office Desk',
+  'Exam Controller',
+  'Class Teacher',
+  'School Admin'
+];
+const WORKFLOW_APPROVER_OPTIONS = [
+  'Principal',
+  'School Admin / Principal',
+  'Super Admin',
+  'HR Manager',
+  'Accountant (Fee Desk)'
+];
+const WORKFLOW_SLA_OPTIONS = ['12 Hours', '24 Hours', '48 Hours', '72 Hours'];
+const WORKFLOW_ESCALATION_OPTIONS = ['Super Admin', 'School Admin', 'Principal', 'HR Manager'];
+
+function withCurrentOption(list, current) {
+  if (!current || list.includes(current)) return list;
+  return [current, ...list];
+}
+
+const WORKFLOW_EVENT_PRESETS = [
+  {
+    eventKey: 'STAFF_LEAVE',
+    label: 'Staff Leave Exceeding Days Threshold (Live Enforced)',
+    defaultTriggerName: 'Staff Leave (> 3 Days)',
+    defaultCategory: 'HR & Leave',
+    defaultL1: 'HR Manager',
+    defaultL2: 'Principal',
+    defaultThreshold: 3,
+    thresholdLabel: 'Minimum Days Threshold (> N Days)'
+  },
+  {
+    eventKey: 'TC_ISSUE',
+    label: 'Transfer Certificate (TC) Issuance & Fee NOC (Live Enforced)',
+    defaultTriggerName: 'Transfer Certificate (TC) Issue',
+    defaultCategory: 'Academic',
+    defaultL1: 'Librarian + Fee + Transport + Lab NOC',
+    defaultL2: 'Principal',
+    defaultThreshold: 0,
+    thresholdLabel: ''
+  },
+  {
+    eventKey: 'FEE_CONCESSION',
+    label: 'Fee Collection Extra Discount / Waiver Cap (Live Enforced)',
+    defaultTriggerName: 'Fee Concession Above Role Cap',
+    defaultCategory: 'Finance',
+    defaultL1: 'Accountant (Fee Desk)',
+    defaultL2: 'Principal',
+    defaultThreshold: 500,
+    thresholdLabel: 'Max Instant Discount Without Approval (₹)'
+  },
+  {
+    eventKey: 'BACKDATE_UNLOCK',
+    label: 'Closed Financial Year / Back-Dated Unlock (Live Enforced)',
+    defaultTriggerName: 'Back-Dated Fee / Attendance Unlock',
+    defaultCategory: 'Finance',
+    defaultL1: 'Academic Coordinator',
+    defaultL2: 'School Admin / Principal',
+    defaultThreshold: 0,
+    thresholdLabel: ''
+  },
+  {
+    eventKey: 'CUSTOM',
+    label: 'Custom Governance Rule (SOP Policy Only)',
+    defaultTriggerName: '',
+    defaultCategory: 'Compliance',
+    defaultL1: 'Department Head',
+    defaultL2: 'Principal',
+    defaultThreshold: 0,
+    thresholdLabel: ''
+  }
+];
+
 const INTEGRATION_CATEGORIES = ['Payment', 'Messaging', 'Transport & RFID', 'Gov & Compliance', 'Other'];
 const INTEGRATION_STATUSES = ['Not Configured', 'Configured', 'Paused'];
 
 const EMPTY_RULE = {
-  triggerName: '',
-  category: 'Finance',
-  level1Verifier: '',
+  eventKey: 'STAFF_LEAVE',
+  triggerName: 'Staff Leave (> 3 Days)',
+  category: 'HR & Leave',
+  thresholdValue: 3,
+  level1Verifier: 'HR Manager',
   level2Approver: 'Principal',
   slaText: '24 Hours',
-  escalationTo: 'Super Admin',
+  escalationTo: 'School Admin',
   isActive: true
 };
 
@@ -64,6 +146,8 @@ export function WorkflowsPage() {
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
   const [editingRule, setEditingRule] = useState(null);
   const [ruleForm, setRuleForm] = useState(EMPTY_RULE);
+  const [approvalMode, setApprovalMode] = useState('two_step');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [savingRule, setSavingRule] = useState(false);
 
   // Integration Modal State
@@ -94,8 +178,10 @@ export function WorkflowsPage() {
 
   function buildRulePayload(src) {
     return {
+      eventKey: src.eventKey || 'CUSTOM',
       triggerName: src.triggerName.trim(),
       category: src.category,
+      thresholdValue: Number(src.thresholdValue || 0),
       level1Verifier: src.level1Verifier.trim(),
       level2Approver: src.level2Approver.trim(),
       slaText: src.slaText.trim() || '24 Hours',
@@ -121,27 +207,80 @@ export function WorkflowsPage() {
   function openCreateRule() {
     setEditingRule(null);
     setRuleForm(EMPTY_RULE);
+    setApprovalMode('two_step');
+    setShowAdvanced(false);
     setRuleModalOpen(true);
   }
 
   function openEditRule(item) {
     setEditingRule(item);
+    const inferredEvent =
+      item.eventKey ||
+      (/Leave/i.test(item.triggerName)
+        ? 'STAFF_LEAVE'
+        : /Transfer Certificate|TC/i.test(item.triggerName)
+          ? 'TC_ISSUE'
+          : /Concession|Discount/i.test(item.triggerName)
+            ? 'FEE_CONCESSION'
+            : /Back-Dated|Unlock/i.test(item.triggerName)
+              ? 'BACKDATE_UNLOCK'
+              : 'CUSTOM');
     setRuleForm({
+      eventKey: inferredEvent,
       triggerName: item.triggerName || '',
       category: item.category || 'Finance',
+      thresholdValue: Number(item.thresholdValue ?? (inferredEvent === 'STAFF_LEAVE' ? 3 : inferredEvent === 'FEE_CONCESSION' ? 500 : 0)),
       level1Verifier: item.level1Verifier || '',
       level2Approver: item.level2Approver || '',
       slaText: item.slaText || '24 Hours',
       escalationTo: item.escalationTo || 'Super Admin',
       isActive: item.isActive !== false
     });
+    setApprovalMode(item.level1Verifier?.trim() ? 'two_step' : 'one_step');
+    setShowAdvanced(false);
     setRuleModalOpen(true);
+  }
+
+  function handleApprovalModeChange(mode) {
+    setApprovalMode(mode);
+    const preset = WORKFLOW_EVENT_PRESETS.find((p) => p.eventKey === ruleForm.eventKey);
+    if (mode === 'one_step') {
+      setRuleForm((prev) => ({
+        ...prev,
+        level1Verifier: '',
+        level2Approver: prev.level2Approver || preset?.defaultL2 || 'Principal'
+      }));
+    } else {
+      setRuleForm((prev) => ({
+        ...prev,
+        level1Verifier: prev.level1Verifier || preset?.defaultL1 || 'HR Manager',
+        level2Approver: prev.level2Approver || preset?.defaultL2 || 'Principal'
+      }));
+    }
+  }
+
+  function handleRuleEventChange(nextKey) {
+    const preset = WORKFLOW_EVENT_PRESETS.find((p) => p.eventKey === nextKey);
+    if (!preset) return;
+    setRuleForm((prev) => ({
+      ...prev,
+      eventKey: nextKey,
+      triggerName: nextKey === 'CUSTOM' ? (prev.eventKey === 'CUSTOM' ? prev.triggerName : '') : preset.defaultTriggerName,
+      category: preset.defaultCategory,
+      thresholdValue: preset.defaultThreshold,
+      level1Verifier: approvalMode === 'one_step' ? '' : preset.defaultL1,
+      level2Approver: preset.defaultL2
+    }));
   }
 
   async function handleRuleSubmit(e) {
     e.preventDefault();
-    if (!ruleForm.triggerName.trim() || !ruleForm.level1Verifier.trim() || !ruleForm.level2Approver.trim()) {
-      showAlert('Trigger name, Level 1 verifier, and Level 2 approver are required.', 'warning');
+    if (!ruleForm.triggerName.trim()) {
+      showAlert('Rule Title is required.', 'warning');
+      return;
+    }
+    if (!ruleForm.level1Verifier.trim() && !ruleForm.level2Approver.trim()) {
+      showAlert('Select at least one of Level 1 Verifier or Level 2 Approver.', 'warning');
       return;
     }
 
@@ -401,9 +540,9 @@ export function WorkflowsPage() {
           <table className="w-full text-left text-xs min-w-[780px]">
             <thead>
               <tr className="bg-stone-50 text-stone-500 uppercase text-[11px] border-y border-stone-200">
-                <th className="py-3 px-4">Workflow Trigger</th>
-                <th className="py-3 px-4">Level 1 Verifier</th>
-                <th className="py-3 px-4">Level 2 Approver</th>
+                <th className="py-3 px-4">Rule &amp; Trigger</th>
+                <th className="py-3 px-4">Step 1 Checker</th>
+                <th className="py-3 px-4">Final Approver</th>
                 <th className="py-3 px-4">SLA</th>
                 <th className="py-3 px-4">Escalation</th>
                 <th className="py-3 px-3 text-center">State</th>
@@ -415,12 +554,32 @@ export function WorkflowsPage() {
                 <tr key={wf._id} className="hover:bg-stone-50/70">
                   <td className="py-3 px-4">
                     <div className="font-bold text-stone-900">{wf.triggerName}</div>
-                    <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-600">
-                      {wf.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                      <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-600">
+                        {wf.category}
+                      </span>
+                      {wf.eventKey && wf.eventKey !== 'CUSTOM' ? (
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
+                          System Enforced
+                          {wf.eventKey === 'STAFF_LEAVE' && Number(wf.thresholdValue) > 0
+                            ? ` (>${wf.thresholdValue}d)`
+                            : wf.eventKey === 'FEE_CONCESSION' && Number(wf.thresholdValue) > 0
+                              ? ` (>₹${wf.thresholdValue})`
+                              : ''}
+                        </span>
+                      ) : (
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800">
+                          SOP Policy
+                        </span>
+                      )}
+                    </div>
                   </td>
-                  <td className="py-3 px-4 text-stone-600">{wf.level1Verifier}</td>
-                  <td className="py-3 px-4 font-semibold text-teal-800">{wf.level2Approver}</td>
+                  <td className="py-3 px-4 text-stone-600">
+                    {wf.level1Verifier || <span className="text-stone-400 italic">Skipped (Direct)</span>}
+                  </td>
+                  <td className="py-3 px-4 font-semibold text-teal-800">
+                    {wf.level2Approver || <span className="text-stone-400 italic">1-Step (No L2)</span>}
+                  </td>
                   <td className="py-3 px-4 font-bold text-orange-700">{wf.slaText}</td>
                   <td className="py-3 px-4 text-stone-500">{wf.escalationTo}</td>
                   <td className="py-3 px-3 text-center">
@@ -574,90 +733,205 @@ export function WorkflowsPage() {
             </div>
 
             <form onSubmit={handleRuleSubmit} className="p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* 1. Workflow Event */}
+              <div>
+                <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                  1. Which Action / Event? *
+                </label>
+                <select
+                  value={ruleForm.eventKey}
+                  onChange={(e) => handleRuleEventChange(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs rounded-xl border border-stone-200 bg-white font-semibold"
+                >
+                  {WORKFLOW_EVENT_PRESETS.map((ev) => (
+                    <option key={ev.eventKey} value={ev.eventKey}>
+                      {ev.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {ruleForm.eventKey === 'CUSTOM' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-600 mb-1">Workflow Trigger *</label>
+                  <label className="block text-[11px] font-bold text-stone-700 mb-1">Custom Policy Name *</label>
                   <input
                     type="text"
                     required
                     value={ruleForm.triggerName}
                     onChange={(e) => setRuleForm({ ...ruleForm, triggerName: e.target.value })}
-                    placeholder="e.g. Fee Concession > Cap"
+                    placeholder="e.g. Library Book Damage Waiver"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200"
                   />
                 </div>
+              )}
+
+              {/* 2. Threshold (Only for events that use numbers) */}
+              {WORKFLOW_EVENT_PRESETS.find((p) => p.eventKey === ruleForm.eventKey)?.thresholdLabel && (
+                <div>
+                  <label className="block text-[11px] font-bold text-teal-800 mb-1">
+                    2. {WORKFLOW_EVENT_PRESETS.find((p) => p.eventKey === ruleForm.eventKey)?.thresholdLabel}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={ruleForm.thresholdValue}
+                    onChange={(e) => setRuleForm({ ...ruleForm, thresholdValue: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-teal-200 bg-teal-50/40 font-bold"
+                  />
+                </div>
+              )}
+
+              {/* 3. Simple 1-Step vs 2-Step Approval Mode */}
+              <div className="space-y-3 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80">
+                <label className="block text-[11px] font-bold text-stone-700">
+                  3. Approval Steps
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleApprovalModeChange('one_step')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer text-left ${
+                      approvalMode === 'one_step'
+                        ? 'bg-white border-teal-600 text-teal-900 shadow-2xs'
+                        : 'bg-stone-100 border-transparent text-stone-600'
+                    }`}
+                  >
+                    <div>1-Step Direct</div>
+                    <div className="text-[10px] font-normal text-stone-500">Single final approver</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApprovalModeChange('two_step')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer text-left ${
+                      approvalMode === 'two_step'
+                        ? 'bg-white border-teal-600 text-teal-900 shadow-2xs'
+                        : 'bg-stone-100 border-transparent text-stone-600'
+                    }`}
+                  >
+                    <div>2-Step Review</div>
+                    <div className="text-[10px] font-normal text-stone-500">Checker &rarr; Approver</div>
+                  </button>
+                </div>
+
+                {approvalMode === 'two_step' && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                      Step 1 Checker (Verifier)
+                    </label>
+                    <select
+                      value={ruleForm.level1Verifier}
+                      onChange={(e) => setRuleForm({ ...ruleForm, level1Verifier: e.target.value })}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white font-semibold"
+                    >
+                      {withCurrentOption(WORKFLOW_VERIFIER_OPTIONS, ruleForm.level1Verifier).map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-600 mb-1">Category</label>
+                  <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                    {approvalMode === 'two_step' ? 'Step 2 Final Approver' : 'Final Approver *'}
+                  </label>
                   <select
-                    value={ruleForm.category}
-                    onChange={(e) => setRuleForm({ ...ruleForm, category: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white"
+                    value={ruleForm.level2Approver}
+                    onChange={(e) => setRuleForm({ ...ruleForm, level2Approver: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white font-semibold"
                   >
-                    {APPROVAL_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                    {withCurrentOption(WORKFLOW_APPROVER_OPTIONS, ruleForm.level2Approver).map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-stone-600 mb-1">Level 1 Verifier *</label>
-                <input
-                  type="text"
-                  required
-                  value={ruleForm.level1Verifier}
-                  onChange={(e) => setRuleForm({ ...ruleForm, level1Verifier: e.target.value })}
-                  placeholder="e.g. Accountant / 4-Dept NOC"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200"
-                />
+              {/* 4. Active Switch */}
+              <div className="flex items-center justify-between pt-1">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={ruleForm.isActive}
+                    onChange={(e) => setRuleForm({ ...ruleForm, isActive: e.target.checked })}
+                    className="rounded accent-stone-900"
+                  />
+                  4. Rule Active (Enforce automatically)
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-800 hover:underline cursor-pointer"
+                >
+                  Advanced Options
+                  {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-stone-600 mb-1">Level 2 Approver *</label>
-                  <input
-                    type="text"
-                    required
-                    value={ruleForm.level2Approver}
-                    onChange={(e) => setRuleForm({ ...ruleForm, level2Approver: e.target.value })}
-                    placeholder="Principal"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200"
-                  />
+              {showAdvanced && (
+                <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Rule Title</label>
+                      <input
+                        type="text"
+                        required
+                        value={ruleForm.triggerName}
+                        onChange={(e) => setRuleForm({ ...ruleForm, triggerName: e.target.value })}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Category</label>
+                      <select
+                        value={ruleForm.category}
+                        onChange={(e) => setRuleForm({ ...ruleForm, category: e.target.value })}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white"
+                      >
+                        {APPROVAL_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-600 mb-1">SLA Window</label>
+                      <select
+                        value={ruleForm.slaText}
+                        onChange={(e) => setRuleForm({ ...ruleForm, slaText: e.target.value })}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white"
+                      >
+                        {withCurrentOption(WORKFLOW_SLA_OPTIONS, ruleForm.slaText).map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Escalation To</label>
+                      <select
+                        value={ruleForm.escalationTo}
+                        onChange={(e) => setRuleForm({ ...ruleForm, escalationTo: e.target.value })}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 bg-white"
+                      >
+                        {withCurrentOption(WORKFLOW_ESCALATION_OPTIONS, ruleForm.escalationTo).map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-stone-600 mb-1">SLA Window</label>
-                  <input
-                    type="text"
-                    value={ruleForm.slaText}
-                    onChange={(e) => setRuleForm({ ...ruleForm, slaText: e.target.value })}
-                    placeholder="24 Hours"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-stone-600 mb-1">Escalation To</label>
-                  <input
-                    type="text"
-                    value={ruleForm.escalationTo}
-                    onChange={(e) => setRuleForm({ ...ruleForm, escalationTo: e.target.value })}
-                    placeholder="Super Admin"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200"
-                  />
-                </div>
-              </div>
-
-              <label className="inline-flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={ruleForm.isActive}
-                  onChange={(e) => setRuleForm({ ...ruleForm, isActive: e.target.checked })}
-                  className="rounded accent-stone-900"
-                />
-                Rule Active
-              </label>
+              )}
 
               <div className="pt-3 border-t border-stone-100 flex justify-end gap-2">
                 <button

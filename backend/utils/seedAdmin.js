@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const User = require('../models/auth/User');
 
 async function seedDefaultSuperAdmin() {
   const email = (process.env.DEFAULT_ADMIN_EMAIL || 'admin@gmail.com').toLowerCase().trim();
@@ -18,6 +18,21 @@ async function seedDefaultSuperAdmin() {
     console.log(`Seeded default Super Admin account: ${email}`);
   } else if (existing.role !== 'super_admin') {
     await User.updateOne({ _id: existing._id }, { $set: { role: 'super_admin', isActive: true } });
+  }
+
+  const examEmail = (process.env.DEFAULT_EXAM_EMAIL || 'exam@gmail.com').toLowerCase().trim();
+  const examPassword = process.env.DEFAULT_EXAM_PASSWORD || 'exam@123';
+  const existingExam = await User.findOne({ email: examEmail }).select('_id role');
+  if (!existingExam) {
+    await User.create({
+      name: 'Exam Controller',
+      email: examEmail,
+      password: examPassword,
+      role: 'exam_controller',
+      empCode: 'EXM-0001',
+      isActive: true
+    });
+    console.log(`Seeded default Exam Controller account: ${examEmail}`);
   }
 }
 

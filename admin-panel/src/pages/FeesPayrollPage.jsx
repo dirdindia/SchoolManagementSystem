@@ -19,6 +19,9 @@ import {
 import { useAlertConfirm } from '../context/AlertConfirmContext';
 import { useFinancialYear } from '../context/FinancialYearContext';
 import { fetchAcademicOverview } from '../services/classesApi';
+import { fetchSchoolProfile } from '../services/schoolProfileApi';
+import { FeeReceiptModal } from '../components/FeeReceiptModal';
+import { FeePassbookModal } from '../components/FeePassbookModal';
 import {
   collectStudentFee,
   fetchFeeLedger,
@@ -33,85 +36,6 @@ const SALARY_MODES = ['NEFT', 'Bank Transfer', 'UPI', 'Cheque', 'Cash'];
 
 function formatInr(val) {
   return `₹${Number(val || 0).toLocaleString('en-IN')}`;
-}
-
-function buildPassbookEntries(studentRow, receipts = [], selectedYear = null) {
-  if (!studentRow) return [];
-  const entries = [];
-  let runningBalance = Number(studentRow.netAnnual || 0);
-
-  const demandBreakdown = [
-    `Class Fee ${formatInr(studentRow.classAnnual)}`,
-    studentRow.transportAnnual > 0
-      ? `${studentRow.transportMode || 'Transport'} +${formatInr(studentRow.transportAnnual)}`
-      : null,
-    studentRow.concessionAnnual > 0
-      ? `${studentRow.category || 'Concession'} -${formatInr(studentRow.concessionAnnual)}`
-      : null
-  ]
-    .filter(Boolean)
-    .join(' • ');
-
-  entries.push({
-    key: 'opening-demand',
-    dateLabel: selectedYear?.startDate
-      ? new Date(selectedYear.startDate).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric'
-        })
-      : `FY ${selectedYear?.label || ''}`,
-    refNo: 'FY-DEMAND',
-    title: `Annual Fee Assessment (${studentRow.billingCycle})`,
-    subtext: demandBreakdown || 'Class & facility fee demand for session',
-    debit: Number(studentRow.netAnnual || 0),
-    credit: 0,
-    discount: 0,
-    balance: runningBalance,
-    receipt: null
-  });
-
-  const chronological = [...receipts].sort(
-    (a, b) => new Date(a.paidAt || a.createdAt) - new Date(b.paidAt || b.createdAt)
-  );
-
-  for (const rc of chronological) {
-    const lateFee = Number(rc.lateFee || 0);
-    const extraDiscount = Number(rc.extraDiscount || 0);
-    const netPaid = Number(rc.netPaid || 0);
-    runningBalance = Math.max(0, runningBalance + lateFee - (netPaid + extraDiscount));
-
-    entries.push({
-      key: rc._id,
-      dateLabel: rc.paidAt
-        ? new Date(rc.paidAt).toLocaleString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-          })
-        : '—',
-      refNo: rc.receiptNo,
-      title: `Fee Payment — ${(rc.periodLabels || []).join(', ')}`,
-      subtext: [
-        rc.paymentMode,
-        rc.transactionRef ? `Ref: ${rc.transactionRef}` : null,
-        `By ${rc.collectedByName || 'Staff'}`,
-        lateFee > 0 ? `Late +${formatInr(lateFee)}` : null,
-        extraDiscount > 0 ? `Disc -${formatInr(extraDiscount)}` : null
-      ]
-        .filter(Boolean)
-        .join(' • '),
-      debit: lateFee,
-      credit: netPaid,
-      discount: extraDiscount,
-      balance: runningBalance,
-      receipt: rc
-    });
-  }
-
-  return entries;
 }
 
 export function FeesPayrollPage() {
@@ -182,6 +106,7 @@ export function FeesPayrollPage() {
 
   // Print Receipt / Payslip / Passbook preview modal
   const [receiptPreview, setReceiptPreview] = useState(null);
+  const [schoolProfile, setSchoolProfile] = useState({});
   const [payslipPreview, setPayslipPreview] = useState(null);
   const [passbookStudent, setPassbookStudent] = useState(null);
   const [passbookReceipts, setPassbookReceipts] = useState([]);
@@ -203,6 +128,9 @@ export function FeesPayrollPage() {
   useEffect(() => {
     fetchAcademicOverview()
       .then((d) => setClasses(d.classes || []))
+      .catch(() => {});
+    fetchSchoolProfile()
+      .then((sp) => setSchoolProfile(sp || {}))
       .catch(() => {});
   }, []);
 
@@ -1291,77 +1219,13 @@ export function FeesPayrollPage() {
         </div>
       )}
 
-      {/* Modal 2: Receipt Print Preview */}
-      {receiptPreview && (
-        <div className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-[24px] w-full max-w-md shadow-xl border border-stone-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
-              <h3 className="text-sm font-display font-extrabold text-stone-900">
-                Fee Receipt • {receiptPreview.receiptNo}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setReceiptPreview(null)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3 text-xs">
-              <div className="flex justify-between">
-                <span className="text-stone-500">Student</span>
-                <strong className="text-stone-900">
-                  {receiptPreview.studentName} ({receiptPreview.admissionNo})
-                </strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Class</span>
-                <strong className="text-stone-900">
-                  {receiptPreview.className}-{receiptPreview.sectionName}
-                </strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Periods Paid</span>
-                <strong className="text-teal-800">{(receiptPreview.periodLabels || []).join(', ')}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Base / Late / Disc</span>
-                <span>
-                  {formatInr(receiptPreview.baseAmount)} / +{formatInr(receiptPreview.lateFee)} / -{formatInr(receiptPreview.extraDiscount)}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-stone-100 text-sm">
-                <span className="font-bold text-stone-900">Total Paid ({receiptPreview.paymentMode})</span>
-                <strong className="font-display font-extrabold text-teal-800">
-                  {formatInr(receiptPreview.netPaid)}
-                </strong>
-              </div>
-              <div className="flex justify-between text-[11px] text-stone-500">
-                <span>Collected By</span>
-                <span>
-                  {receiptPreview.collectedByName} ({receiptPreview.collectedByRole})
-                </span>
-              </div>
-              <div className="pt-3 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-[#0F2A26] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" /> Print
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReceiptPreview(null)}
-                  className="px-4 py-2 rounded-xl border border-stone-200 font-semibold text-stone-600 cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal 2: Official Printable Fee Receipt */}
+      <FeeReceiptModal
+        receipt={receiptPreview}
+        schoolProfile={schoolProfile}
+        yearLabel={selectedYear?.label}
+        onClose={() => setReceiptPreview(null)}
+      />
 
       {/* Modal 3: Release Staff Salary */}
       {payTarget && (
@@ -1539,179 +1403,36 @@ export function FeesPayrollPage() {
         </div>
       )}
 
-      {/* Modal 5: Student Fee Passbook / Statement */}
-      {passbookStudent && (
-        <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <style>{`
-            @media print {
-              body * { visibility: hidden !important; }
-              #student-fee-passbook-printable, #student-fee-passbook-printable * { visibility: visible !important; }
-              #student-fee-passbook-printable {
-                position: fixed !important;
-                left: 0 !important;
-                top: 0 !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                box-shadow: none !important;
-                border: none !important;
+      {/* Modal 5: Official Printable Student Fee Passbook */}
+      <FeePassbookModal
+        open={Boolean(passbookStudent)}
+        studentInfo={
+          passbookStudent
+            ? {
+                name: passbookStudent.name,
+                admissionNo: passbookStudent.admissionNo,
+                classLabel: `${passbookStudent.className}-${passbookStudent.sectionName}`,
+                rollNo: passbookStudent.rollNo,
+                guardianName: passbookStudent.guardianName,
+                phone: passbookStudent.phone,
+                transportMode: passbookStudent.transportMode,
+                category: passbookStudent.category
               }
-            }
-          `}</style>
-          <div
-            id="student-fee-passbook-printable"
-            className="bg-white rounded-[26px] w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden"
-          >
-            <div className="px-6 py-4 bg-[#0F2A26] text-white flex items-center justify-between gap-4">
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-teal-300 font-bold">
-                  Student Fee Passbook &bull; FY {selectedYear.label}
-                </div>
-                <h3 className="text-base font-display font-extrabold">
-                  {passbookStudent.name} ({passbookStudent.admissionNo})
-                </h3>
-                <p className="text-xs text-teal-100/80">
-                  {passbookStudent.className}-{passbookStudent.sectionName} (Roll #{passbookStudent.rollNo || '—'}) • Guardian:{' '}
-                  {passbookStudent.guardianName} ({passbookStudent.phone})
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPassbookStudent(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-4">
-              {/* Passbook Summary Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200">
-                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Annual Net Fee</span>
-                  <strong className="text-base font-display font-extrabold text-stone-900">
-                    {formatInr(passbookStudent.netAnnual)}
-                  </strong>
-                </div>
-                <div className="p-3 rounded-2xl bg-teal-50/70 border border-teal-200">
-                  <span className="text-[10px] uppercase font-bold text-teal-700 block">Total Paid (Credit)</span>
-                  <strong className="text-base font-display font-extrabold text-teal-800">
-                    {formatInr(passbookStudent.paidTotal)}
-                  </strong>
-                </div>
-                <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200">
-                  <span className="text-[10px] uppercase font-bold text-amber-800 block">Balance Due</span>
-                  <strong className="text-base font-display font-extrabold text-amber-900">
-                    {formatInr(passbookStudent.balanceDue)}
-                  </strong>
-                </div>
-                <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200">
-                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Installments</span>
-                  <strong className="text-sm font-display font-extrabold text-stone-900">
-                    {passbookStudent.paidPeriods?.length || 0} / {passbookStudent.periods?.length || 0} Paid
-                  </strong>
-                </div>
-              </div>
-
-              {passbookLoading ? (
-                <div className="py-10 text-center text-xs text-stone-500">Loading passbook entries...</div>
-              ) : (
-                <div className="border border-stone-200 rounded-2xl overflow-x-auto">
-                  <table className="w-full text-left text-xs min-w-[700px]">
-                    <thead>
-                      <tr className="bg-stone-100 text-stone-600 uppercase text-[10px] border-b border-stone-200">
-                        <th className="py-2.5 px-3">Date &amp; Time</th>
-                        <th className="py-2.5 px-3">Ref / Receipt #</th>
-                        <th className="py-2.5 px-3">Particulars &amp; Mode</th>
-                        <th className="py-2.5 px-3 text-right">Debit (Fee)</th>
-                        <th className="py-2.5 px-3 text-right">Credit (Paid)</th>
-                        <th className="py-2.5 px-3 text-right">Balance Due</th>
-                        <th className="py-2.5 px-3 text-right">Receipt</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 tabular-nums">
-                      {buildPassbookEntries(passbookStudent, passbookReceipts, selectedYear).map((entry) => (
-                        <tr key={entry.key} className="hover:bg-stone-50/80">
-                          <td className="py-3 px-3 text-stone-600 whitespace-nowrap">{entry.dateLabel}</td>
-                          <td className="py-3 px-3 font-mono font-bold text-stone-800 whitespace-nowrap">
-                            {entry.refNo}
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="font-bold text-stone-900">{entry.title}</div>
-                            <div className="text-[11px] text-stone-500">{entry.subtext}</div>
-                          </td>
-                          <td className="py-3 px-3 text-right font-semibold text-rose-700 whitespace-nowrap">
-                            {entry.debit > 0 ? `+${formatInr(entry.debit)}` : '—'}
-                          </td>
-                          <td className="py-3 px-3 text-right font-bold text-teal-700 whitespace-nowrap">
-                            {entry.credit > 0 ? `-${formatInr(entry.credit)}` : '—'}
-                          </td>
-                          <td className="py-3 px-3 text-right font-display font-extrabold text-stone-900 whitespace-nowrap">
-                            {formatInr(entry.balance)}
-                          </td>
-                          <td className="py-3 px-3 text-right">
-                            {entry.receipt ? (
-                              <button
-                                type="button"
-                                onClick={() => setReceiptPreview(entry.receipt)}
-                                className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer"
-                                title="View Receipt"
-                              >
-                                <Printer className="w-3.5 h-3.5" />
-                              </button>
-                            ) : (
-                              <span className="text-stone-300">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {passbookReceipts.length === 0 && !passbookLoading && (
-                <p className="text-[11px] text-stone-500">
-                  No fee payments recorded yet in FY {selectedYear.label}. Every payment collected will appear chronologically above with running balance.
-                </p>
-              )}
-            </div>
-
-            <div className="px-6 py-3.5 border-t border-stone-100 bg-stone-50 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                {!selectedYear.isLocked && passbookStudent.pendingPeriods?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = passbookStudent;
-                      setPassbookStudent(null);
-                      openCollectModal(target);
-                    }}
-                    className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <CreditCard className="w-3.5 h-3.5" /> Collect Next Fee
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-[#0F2A26] hover:bg-[#163B36] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5 text-teal-300" /> Print Passbook
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPassbookStudent(null)}
-                  className="px-4 py-2 rounded-xl border border-stone-200 bg-white font-semibold text-stone-700 cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+            : null
+        }
+        summary={passbookStudent}
+        receipts={passbookReceipts}
+        schoolProfile={schoolProfile}
+        selectedYear={selectedYear}
+        loading={passbookLoading}
+        onClose={() => setPassbookStudent(null)}
+        onViewReceipt={(rc) => setReceiptPreview(rc)}
+        onCollectNext={() => {
+          const target = passbookStudent;
+          setPassbookStudent(null);
+          openCollectModal(target);
+        }}
+      />
     </div>
   );
 }
